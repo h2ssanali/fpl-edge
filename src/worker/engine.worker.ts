@@ -10,6 +10,7 @@ type Msg =
   | { id: number; type: 'impacts'; payload: { dial: number; horizon?: number } }
   | { id: number; type: 'dream'; payload: { budget: number; horizon: number } }
   | { id: number; type: 'wildcard'; payload: { locked: number[]; excluded: number[]; horizon: number; seed?: number; avoid?: number[] } }
+  | { id: number; type: 'freehit'; payload: { gw: number; locked: number[]; excluded: number[]; seed?: number; avoid?: number[] } }
   | { id: number; type: 'swing'; payload: { playerId: number } }
   | { id: number; type: 'squadDist'; payload: { xi: number[]; bench: number[]; captain: number; vice: number; chip?: 'bboost' | '3xc' | null } };
 
@@ -41,6 +42,11 @@ self.onmessage = (e: MessageEvent<Msg>) => {
       case 'wildcard': {
         const p = e.data.payload;
         post(id, 'result', az.wildcard(p.locked, p.excluded, p.horizon, p.seed, p.avoid));
+        break;
+      }
+      case 'freehit': {
+        const p = e.data.payload;
+        post(id, 'result', az.freehit(p.gw, p.locked, p.excluded, p.seed, p.avoid));
         break;
       }
       case 'dream':

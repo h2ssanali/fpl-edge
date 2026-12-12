@@ -11,9 +11,13 @@ import { bestXI, squadGwValue, SQUAD_SHAPE, type SquadMember } from './squad';
  *  - keep:         keeps more of the current squad (owned players are cheaper to keep,
  *                  because buying back after selling costs the full current price).
  * Each option is scored on the *true* expected points so they're comparable.
+ *
+ * Free Hit mode (one gameweek, squad reverts afterwards) swaps "keep" for:
+ *  - template:     tilted towards highly-owned players, so a blank from the crowd's
+ *                  picks can't hurt your rank (the safe Free Hit).
  */
 
-export type WildcardKind = 'best' | 'differential' | 'keep';
+export type WildcardKind = 'best' | 'differential' | 'keep' | 'template';
 
 export interface WildcardOption {
   kind: WildcardKind;
@@ -39,6 +43,8 @@ export interface WildcardInput {
   seed?: number;
   /** Players from the previous build to steer away from ("show me something different"). */
   avoid?: number[];
+  /** 'freehit': one-week build, bench barely matters, and "keep" becomes "template". */
+  mode?: 'wildcard' | 'freehit';
 }
 
 /** Small deterministic PRNG (mulberry32). */
@@ -107,7 +113,8 @@ export function buildWildcards(input: WildcardInput): { budget: number; options:
       kind: 'differential',
       xpts: base.map((m) => new Map([...m].map(([id, x]) => {
         const sel = input.players.get(id)?.sel ?? 0;
-        return [id, locked.includes(id) ? x : x * (1 - Math.min(60, sel) / 120)];
+        // Milder on a Free Hit: one week can't make up for dropping every premium.
+        return [id, locked.includes(id) ? x : x * (1 - Math.min(60, sel) / (input.mode === 'freehit' ? 240 : 120))];
       }))),
     },
     {
@@ -115,11 +122,21 @@ export function buildWildcards(input: WildcardInput): { budget: number; options:
       xpts: base.map((m) => new Map([...m].map(([id, x]) => [id, x + (owned.has(id) ? 0.45 : 0)]))),
     },
   ];
-  if (!owned.size) variants.pop(); // nothing to keep without a current squad
+  const freeHit = input.mode === 'freehit';
+  if (freeHit) {
+    // Keeping players means nothing on a Free Hit (the squad reverts): offer the safe template instead.
+    variants[2] = {
+      kind: 'template',
+      xpts: base.map((m) => new Map([...m].map(([id, x]) => {
+        const sel = input.players.get(id)?.sel ?? 0;
+        return [id, locked.includes(id) ? x : x * (1 + Math.min(60, sel) / 150)];
+      }))),
+    };
+  } else if (!owned.size) variants.pop(); // nothing to keep without a current squad
 
   const options: WildcardOption[] = [];
   for (const v of variants) {
-    const r = dreamTeam({ players: priced, xpts: v.xpts, budget, locked, excluded, teamLimit: input.teamLimit });
+    const r = dreamTeam({ players: priced, xpts: v.xpts, budget, locked, excluded, teamLimit: input.teamLimit, benchWeight: freeHit ? 0.05 : undefined });
     const squad = r.squad;
     const perGw = input.xpts.map((m) => squadGwValue(squad, (id) => m.get(id) ?? 0, 0));
     const first = input.xpts[0] ?? new Map();

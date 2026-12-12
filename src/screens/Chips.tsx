@@ -44,7 +44,8 @@ export function Chips() {
             const used = usedIn(c.chip);
             const reason = why(c);
             return (
-              <article key={c.chip} className={`card ${c.best ? 'accent' : ''}`}>
+              <article key={c.chip} className={`card ${c.best ? 'accent' : ''}`}
+                {...(c.chip === 'freehit' && c.available ? { onClick: (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('a,button')) window.location.hash = `#/more/freehit${c.best ? `?gw=${c.best.gw}` : ''}`; }, style: { cursor: 'pointer' } } : {})}>
                 <div className="row between" style={{ alignItems: 'flex-start' }}>
                   <div>
                     <div className="display num" style={{ fontSize: '1.2rem' }}>{NAMES[c.chip]}</div>
@@ -62,6 +63,7 @@ export function Chips() {
                 </div>
                 {reason && <p style={{ margin: '8px 0 0', lineHeight: 1.7 }}><b>{t('ch.whyLabel')}</b> {reason}</p>}
                 {c.chip === 'wildcard' && <a className="btn small primary" href="#/more/wildcard" style={{ marginTop: 8 }}>{t('wc.cta')}</a>}
+                {c.chip === 'freehit' && c.available && <a className="btn small primary" href={`#/more/freehit${c.best ? `?gw=${c.best.gw}` : ''}`} style={{ marginTop: 8 }}>{t('fh.cta')}</a>}
                 {vals.length > 0 && (
                   <>
                     <div className="row" style={{ alignItems: 'flex-end', gap: 4, height: 70, marginTop: 10 }} dir="ltr">

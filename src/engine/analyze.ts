@@ -510,6 +510,12 @@ export class Analyzer {
     return buildWildcards({ players: this.data.players, xpts, current: this.mySquad, bank: this.myBank, locked, excluded, seed, avoid });
   }
 
+  /** Free Hit builds for one gameweek (see wildcard.ts, freehit mode). */
+  freehit(gw: number, locked: number[], excluded: number[], seed?: number, avoid?: number[]) {
+    const xp = this.xpByGw.get(gw) ?? this.xpByGw.get(this.horizon[0])!;
+    return buildWildcards({ players: this.data.players, xpts: [xp], current: this.mySquad, bank: this.myBank, locked, excluded, seed, avoid, mode: 'freehit' });
+  }
+
   dream(budget: number, horizon: number) {
     return dreamTeam({ players: this.data.players, xpts: this.horizon.slice(0, horizon).map((g) => this.xpByGw.get(g)!), budget });
   }
