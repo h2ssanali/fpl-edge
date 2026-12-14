@@ -4,7 +4,7 @@
 
 مساعد فانتازي الدوري الإنجليزي (FPL) مجاني بالكامل إلى الأبد: موقع ثابت على GitHub Pages، وبيانات تُحدَّث تلقائياً عبر GitHub Actions. لا خوادم، لا مفاتيح API، لا اشتراكات.
 
-**الرابط:** https://h2ssanali.github.io/fpl-edge/ · **English:** [README.md](README.md) · **الرخصة:** [MIT](LICENSE)
+**الرابط:** https://h2ssanali.github.io/fpl-edge/ · **English:** [README.md](README.md) · **الرخصة:** [AGPL-3.0](LICENSE)
 
 ---
 
@@ -144,6 +144,6 @@ npm run build
 
 المساهمات مرحّب بها. اقرأ [CONTRIBUTING.md](CONTRIBUTING.md)، وللمشاكل الأمنية [SECURITY.md](SECURITY.md).
 
-> ARKILO مشروع شخصي غير رسمي وغير مرتبط بالدوري الإنجليزي الممتاز أو Fantasy Premier League. مرخّص بموجب [MIT](LICENSE).
+> ARKILO مشروع شخصي غير رسمي وغير مرتبط بالدوري الإنجليزي الممتاز أو Fantasy Premier League. مرخّص بموجب [AGPL-3.0](LICENSE): يمكنك استخدامه وتعديله واستضافته مجاناً، ومن ينشر نسخة معدّلة كخدمة عامة عليه نشر كودها بنفس الرخصة.
 
 </div>

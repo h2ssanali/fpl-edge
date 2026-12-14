@@ -1,6 +1,6 @@
 # ARKILO: your edge in your FPL mini-league
 
-**A free, open-source Fantasy Premier League assistant, built Arabic-first and also available in English.**
+**A free, open-source Fantasy Premier League assistant, with a full interface in English and Arabic.**
 
 ARKILO is a static site on GitHub Pages. GitHub Actions refreshes the data on a schedule. There is no backend to run and no paid API, and it needs no account. Type your FPL team ID and get a captain pick, a transfer plan and a mini-league strategy, each with a plain-language reason.
 
@@ -8,7 +8,7 @@ ARKILO is a static site on GitHub Pages. GitHub Actions refreshes the data on a 
 
 [![Deploy](https://github.com/h2ssanali/fpl-edge/actions/workflows/deploy.yml/badge.svg)](https://github.com/h2ssanali/fpl-edge/actions/workflows/deploy.yml)
 [![CI](https://github.com/h2ssanali/fpl-edge/actions/workflows/ci.yml/badge.svg)](https://github.com/h2ssanali/fpl-edge/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="200" alt="Home screen: deadline countdown and team ID entry">
@@ -51,6 +51,7 @@ Every recommendation comes with its reason, for example: *"vs LEE (H) · 0.62 xG
 - **Hindsight engine:** how many points and what rank you would have had by following ARKILO all season, and where the model was wrong
 - **Decision journal** that separates decision quality from luck
 - **9:16 story cards** for sharing on Instagram and TikTok
+- **English and Arabic** (right-to-left) interface. It opens in your device's language; add `?lang=en` or `?lang=ar` to a link to choose.
 - Installable **PWA** that works offline with the last data it loaded
 
 ---
@@ -121,6 +122,8 @@ If ARKILO helps you, a ⭐ helps other managers find it.
 
 ## License
 
-[MIT](LICENSE) © h2ssanali
+Copyright © 2026 h2ssanali. Licensed under the [GNU Affero General Public License v3.0](LICENSE).
+
+You can use, change and self-host ARKILO freely. If you run a modified version as a public service, you must publish your source code under the same license. For a different licence (for example, for a closed-source product), contact the maintainer through GitHub.
 
 > ARKILO is an unofficial fan project. It is not affiliated with or endorsed by the Premier League or Fantasy Premier League.

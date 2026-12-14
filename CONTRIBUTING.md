@@ -45,4 +45,4 @@ Be kind and assume good faith. See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## License
 
-By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).
+ARKILO is licensed under the [GNU AGPL v3.0](LICENSE). By contributing, you agree that your contributions are licensed under the same license, and that the maintainer may also offer them under other licence terms (for example, a commercial licence) so the project can stay sustainable.

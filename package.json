@@ -2,8 +2,8 @@
   "name": "fpl-edge",
   "private": true,
   "version": "1.0.0",
-  "description": "Free, open-source Arabic-first Fantasy Premier League assistant: transparent projections, 10,000-run Monte Carlo simulations and a transfer optimizer.",
-  "license": "MIT",
+  "description": "Free, open-source Fantasy Premier League assistant in English and Arabic: transparent projections, 10,000-run Monte Carlo simulations and a transfer optimizer.",
+  "license": "AGPL-3.0-only",
   "homepage": "https://h2ssanali.github.io/fpl-edge/",
   "repository": {
     "type": "git",

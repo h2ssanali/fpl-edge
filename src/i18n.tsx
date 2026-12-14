@@ -1112,8 +1112,29 @@ const Ctx = createContext<I18n | null>(null);
 const safeGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const safeSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 
+// Arab-world time zones: people here often keep their phone in English but expect Arabic.
+const ARAB_TZ = /^(Asia\/(Amman|Riyadh|Dubai|Kuwait|Qatar|Bahrain|Muscat|Baghdad|Damascus|Beirut|Gaza|Hebron|Aden)|Africa\/(Cairo|Algiers|Casablanca|Tunis|Tripoli|Khartoum|Nouakchott))$/;
+
+/** First-visit language: ?lang= in the link, then a saved choice, then the visitor's device. */
+export function initialLang(): Lang {
+  try {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q === 'ar' || q === 'en') { safeSet('fpl-edge-lang', q); return q; }
+  } catch { /* ignore */ }
+  const saved = safeGet('fpl-edge-lang');
+  if (saved === 'ar' || saved === 'en') return saved;
+  // Returning visitors from before this change kept the old default (Arabic).
+  try {
+    for (let i = 0; i < localStorage.length; i++) if (/^(fpl-edge|arkilo)/.test(localStorage.key(i) ?? '')) return 'ar';
+  } catch { /* ignore */ }
+  const langs = typeof navigator === 'undefined' ? [] : [...(navigator.languages ?? []), navigator.language];
+  if (langs.some((l) => /^ar\b/i.test(l ?? ''))) return 'ar';
+  try { if (ARAB_TZ.test(Intl.DateTimeFormat().resolvedOptions().timeZone)) return 'ar'; } catch { /* ignore */ }
+  return 'en';
+}
+
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() => (safeGet('fpl-edge-lang') as Lang) || 'ar');
+  const [lang, setLangState] = useState<Lang>(initialLang);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
