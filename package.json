@@ -2,6 +2,25 @@
   "name": "fpl-edge",
   "private": true,
   "version": "1.0.0",
+  "description": "Free, open-source Fantasy Premier League assistant in English and Arabic: transparent projections, 10,000-run Monte Carlo simulations and a transfer optimizer.",
+  "license": "AGPL-3.0-only",
+  "homepage": "https://h2ssanali.github.io/fpl-edge/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/h2ssanali/fpl-edge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/h2ssanali/fpl-edge/issues"
+  },
+  "keywords": [
+    "fantasy-premier-league",
+    "fpl",
+    "monte-carlo",
+    "arabic",
+    "react",
+    "typescript",
+    "pwa"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +29,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "data": "node scripts/fetch-data.mjs",
-    "invite": "node scripts/invite.mjs"
+    "invite": "node scripts/invite.mjs",
+    "data:pull": "git fetch origin data && git archive FETCH_HEAD public/data | tar -x"
   },
   "dependencies": {
     "react": "^19.3.1",

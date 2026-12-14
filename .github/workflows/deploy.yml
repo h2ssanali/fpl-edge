@@ -32,8 +32,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Fetch data if none is committed yet
-        run: test -f public/data/core.json || node scripts/fetch-data.mjs
+      - name: Load data from the data branch (fetch fresh data if it doesn't exist yet)
+        run: |
+          if git fetch --depth=1 origin data; then
+            git archive FETCH_HEAD public/data | tar -x
+          fi
+          test -f public/data/core.json || node scripts/fetch-data.mjs
       - run: npm test
       - name: Invite codes (from the ACCESS_CODES secret; empty = open site)
         env:

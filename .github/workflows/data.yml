@@ -35,6 +35,22 @@ jobs:
       ran: ${{ steps.gate.outputs.run }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history, to seed the data branch the first time
+
+      - name: Check out the data branch into _data
+        run: |
+          if git fetch origin data:refs/remotes/origin/data; then
+            git worktree add -B data _data origin/data
+          else
+            # First run: create the branch from the last data committed on main.
+            git worktree add --orphan -b data _data
+            SEED=$(git log -1 --format=%H --diff-filter=AM -- public/data/meta.json)
+            if [ -n "$SEED" ]; then git archive "$SEED" public/data | tar -x -C _data; fi
+            printf '# ARKILO data\n\nAutomated FPL data, updated by the "Refresh FPL data" workflow. The code lives on `main`.\n' > _data/README.md
+          fi
+          rm -rf public/data && mkdir -p public _data/public/data
+          cp -r _data/public/data public/data
 
       - name: Gate (hourly runs only on deadline day)
         id: gate
@@ -79,16 +95,32 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: node scripts/fetch-data.mjs
 
-      - name: Commit data
+      - name: Commit data to the data branch
         if: steps.gate.outputs.run == 'true'
         run: |
-          git config user.name "fpl-edge-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data config.json
-          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git config --global user.name "fpl-edge-bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -rf _data/public/data && cp -r public/data _data/public/data
+          cd _data
+          git add -A
+          if git diff --cached --quiet; then echo "No data changes"; exit 0; fi
           git commit -m "data: refresh $(date -u +'%Y-%m-%d %H:%M UTC')"
           for i in 1 2 3 4; do
-            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            # The pull fails harmlessly on the very first run, before the branch exists.
+            git pull --rebase -X theirs origin data || git rebase --abort 2>/dev/null || true
+            git push origin HEAD:data && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
+
+      - name: Commit config.json to main (only when the workflow inputs changed it)
+        if: steps.gate.outputs.run == 'true' && github.event_name == 'workflow_dispatch' && github.ref_name == 'main'
+        run: |
+          git add config.json
+          if git diff --cached --quiet; then echo "config.json unchanged"; exit 0; fi
+          git commit -m "config: update team and league IDs"
+          for i in 1 2 3 4; do
+            git pull --rebase -X theirs origin main && git push origin HEAD:main && exit 0
             sleep $((i * 5))
           done
           exit 1

@@ -1,0 +1,49 @@
+name: Bug report
+description: Something is wrong or broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for reporting! English or Arabic is fine. / شكراً! تقدر تكتب بالعربي أو بالإنجليزي."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the Captain screen
+        2. Switch to "Upside"
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: Screen / page
+      placeholder: "e.g. Transfers, Rival DNA, Fixture ticker"
+  - type: input
+    id: gameweek
+    attributes:
+      label: Gameweek
+      placeholder: "e.g. GW16"
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: "e.g. iPhone 15, Safari; Windows, Chrome"
+  - type: input
+    id: team
+    attributes:
+      label: FPL team ID (optional)
+      description: Only if you're happy to share it. It helps reproduce problems that depend on your squad.
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag and drop images here if useful.

@@ -1,144 +1,129 @@
-<div dir="rtl">
+# ARKILO: your edge in your FPL mini-league
 
-# ARKILO — ميزتك على دوريك المصغّر
+**A free, open-source Fantasy Premier League assistant, with a full interface in English and Arabic.**
 
-مساعد فانتازي الدوري الإنجليزي (FPL) مجاني بالكامل إلى الأبد: موقع ثابت على GitHub Pages، وبيانات تُحدَّث تلقائياً عبر GitHub Actions. لا خوادم، لا مفاتيح API، لا اشتراكات.
+ARKILO is a static site on GitHub Pages. GitHub Actions refreshes the data on a schedule. There is no backend to run and no paid API, and it needs no account. Type your FPL team ID and get a captain pick, a transfer plan and a mini-league strategy, each with a plain-language reason.
 
-**الرابط:** https://h2ssanali.github.io/fpl-edge/
+**Live app:** https://h2ssanali.github.io/fpl-edge/ · **العربية:** [README.ar.md](README.ar.md)
 
----
+[![Deploy](https://github.com/h2ssanali/fpl-edge/actions/workflows/deploy.yml/badge.svg)](https://github.com/h2ssanali/fpl-edge/actions/workflows/deploy.yml)
+[![CI](https://github.com/h2ssanali/fpl-edge/actions/workflows/ci.yml/badge.svg)](https://github.com/h2ssanali/fpl-edge/actions/workflows/ci.yml)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
-## ما الذي يقدمه؟
+<p align="center">
+  <img src="docs/screenshots/home.png" width="200" alt="Home screen: deadline countdown and team ID entry">
+  <img src="docs/screenshots/captain.png" width="200" alt="Captain picker with expected points and the reason for each pick">
+  <img src="docs/screenshots/transfers.png" width="200" alt="Transfer advice explaining who to sell and who to buy">
+  <img src="docs/screenshots/fixtures.png" width="200" alt="Fixture difficulty ticker for the next gameweeks">
+</p>
 
-**محرك توقعات شفاف** (`src/engine/`) يجمع لكل لاعب ولكل مباراة:
-احتمال المشاركة والدقائق (البدايات الأخيرة، `chance_of_playing`، الأخبار، المداورة) · xG وxA لكل 90 دقيقة · قوة الخصم (نموذجنا الخاص من xG مع/ضد لأن حقول القوة في FPL أصبحت صفراً هذا الموسم) · احتمال الشباك النظيفة · احتمال البونص من تاريخ BPS · المساهمة الدفاعية · قواعد التسجيل حسب المركز · الجولات المزدوجة والفارغة.
-
-ثم **محاكاة مونت كارلو 10,000 مرة** لكل جولة داخل Web Worker: نتيجة كل مباراة تُسحب أولاً ثم تُوزَّع الأهداف والتمريرات على اللاعبين، فيكون زملاء الفريق مترابطين (فوز 4-0 يرفع الدفاع والهجوم معاً). النتيجة توزيعات كاملة لا أرقام مفردة: احتمال التسجيل والصناعة والشباك النظيفة و+10 نقاط، والوسيط وأسوأ/أفضل 10٪ للاعب وللتشكيلة كاملة. وكل توصية معها **السبب بالعربية** («ضد LEE (أرض) · 0.62 xG/90 · احتمال البداية 91٪»).
-
-**الميزات الأساسية:** اختيار الكابتن (آمن/مغامرة) · مخطط انتقالات لست جولات بالسحب والإفلات مع الرصيد والانتقالات المجانية والقيمة الحقيقية لخصم −4 · مُحسِّن يقترح أفضل 1 أو 2 أو 3 انتقالات · رادار الأسعار · اللاعبون المختلفون · جدول صعوبة 8 جولات · مخطط الشرائح · الفريق الحلم · الإصابات والتشكيلة · تقرير الجولة.
-
-**ميزات لا توجد في أي تطبيق آخر:**
-- **حمض الخصوم (Rival DNA):** أسلوب كل منافس في الكابتن، الخصومات، مطاردة المتألقين، توقيت الشرائح، والرصيد — مع توقع كابتنه وانتقالاته القادمة و«كيف تتفوق عليه».
-- **مؤشر المخاطرة:** التوصيات تتغير حسب موقعك؛ في الصدارة «حماية» وفي المطاردة «هجوم»، مع احتمال فوزك بالدوري وأثر كل انتقال عليه.
-- **الملكية الفعلية في دوريك وسيناريوهات «ماذا لو»:** «إن أخفق هالاند ستكون الثاني، وإن تألق ستكون الخامس».
-- **محرك الأثر الرجعي:** لو اتبعت ARKILO طوال الموسم كم نقطة وترتيباً كنت ستحقق، وأين أخطأ النموذج.
-- **سجل القرارات:** تقييم جودة القرار بمعزل عن الحظ («قرار جيد، حظ سيئ»).
-- **مؤشر الفوضى:** متى تلعب بأمان ومتى تغامر.
-- **بطاقات ستوري 9:16** مصممة للريلز والستوري بلمسة واحدة.
-- **وضع الموعد النهائي:** عد تنازلي وقائمة تحقق أخيرة واحتمال دخول كل بديل.
+<p align="center">
+  <img src="docs/screenshots/home-ar.png" width="200" alt="The home screen in Arabic">
+  <img src="docs/screenshots/captain-ar.png" width="200" alt="The captain picker in Arabic">
+</p>
 
 ---
 
-## إضافة فريقك — من داخل التطبيق مباشرة
+## What it does
 
-افتح التطبيق، وفي الخانة أعلى الصفحة (أو **المزيد ← الإعدادات**) اكتب رقم فريقك واضغط **«اعرض فريقي»**. يمكنك أيضاً لصق رابط فريقك من موقع FPL كاملاً.
+### A transparent projection engine (`src/engine/`)
+For every player and every fixture, the engine combines:
 
-- **أين أجد الرقم؟** موقع FPL ← «النقاط» (Points)، الرقم بعد `/entry/` في الرابط، مثلاً `https://fantasy.premierleague.com/entry/1234567/event/9` ← `1234567`.
-- يُحفظ اختيارك على جهازك، ويمكنك اختيار دوريك المصغّر من القائمة إن كان لديك أكثر من دوري.
-- **شارك التطبيق مع أصدقائك:** زر «انسخ رابطاً لفريقي» ينشئ رابطاً مثل `https://h2ssanali.github.io/fpl-edge/?team=1234567`. وأي شخص يفتح الموقع يستطيع كتابة رقم فريقه بنفسه.
-- يظهر تحليل فريقك خلال ثوانٍ، ثم يُحمَّل الدوري المصغّر والخصوم في الخلفية (دقيقة أو دقيقتان في أول مرة، وبعدها من الذاكرة).
+- probability of playing and expected minutes (recent starts, `chance_of_playing`, news, rotation)
+- xG and xA per 90 minutes
+- opponent strength, from our own team model built on xG for and against (FPL's own strength fields are zero this season)
+- clean-sheet probability, bonus likelihood from BPS history, and defensive contributions
+- position-specific scoring rules, plus double and blank gameweeks
 
-**كيف يعمل؟** موقع FPL لا يسمح للمتصفحات بقراءة بياناته مباشرة، لذلك تُجلب بيانات الفريق عبر وسيط مجاني (r.jina.ai) يسمح بنحو 20 طلباً في الدقيقة لكل زائر. بيانات اللاعبين والمباريات تأتي دائماً من الملفات التي يحدّثها GitHub Actions.
+### Monte Carlo, 10,000 runs per gameweek
+The simulation runs in a Web Worker. Each run draws the match score first, then shares the goals and assists out among the players. That keeps teammates correlated: a 4-0 win lifts the defence and the attack together. You get full distributions instead of single numbers: P(goal), P(assist), P(clean sheet), P(10+ points), and median, p10 and p90 points for each player and for the whole squad.
 
-### خادم ARKILO على Cloudflare (رموز تُستخدم مرة واحدة + تحميل أسرع)
+Every recommendation comes with its reason, for example: *"vs LEE (H) · 0.62 xG/90 · 91% to start"*.
 
-ملف واحد مجاني [`relay/worker.js`](relay/worker.js) يقوم بأمرين: يجعل كل رمز دعوة يعمل **مرة واحدة** (يُربط بأول جهاز يستخدمه ويُرفض على غيره)، ويسرّع تحميل فرق الزوار من FPL. الإعداد مرة واحدة من لوحة Cloudflare:
-
-1. **Storage & Databases ← Workers KV ← Create** باسم `ARKILO_CODES`.
-2. **Workers & Pages ← Create ← Create Worker** باسم `arkilo` ← **Deploy**.
-3. داخل الـ Worker: **Settings ← Bindings ← Add ← KV namespace**: الاسم `CODES` والمساحة `ARKILO_CODES`.
-4. **Settings ← Variables and Secrets ← Add**: النوع **Secret**، الاسم `TOKEN_SECRET`، والقيمة نص طويل عشوائي.
-5. **Edit code**: الصق محتوى `relay/worker.js` ← **Deploy**.
-6. ضع رابط الـ Worker في `config.json` في الحقل `relayUrl` (مثل `https://arkilo.yourname.workers.dev`).
-
-فحص سريع: فتح رابط الـ Worker يجب أن يعرض `{"ok":true,"kv":true,"secret":true}`. ولمعرفة من استخدم أي رمز: افتح مساحة `ARKILO_CODES` في Cloudflare، فكل رمز مستخدم يظهر مع وقت استخدامه.
+### Features
+- **Captain picker** with "safe" and "upside" modes
+- **6-gameweek transfer planner** with drag and drop, budget, free-transfer bank and the true value of a −4 hit
+- **Transfer optimizer** that finds the best 1, 2 or 3 moves within your budget
+- Price-change radar, differentials, fixture ticker, chip planner, dream team, injuries, gameweek report
+- **Rival DNA:** how each mini-league rival plays (captaincy, hits, chasing form, chip timing, bank), plus their likely next captain and transfers and how to beat them
+- **Risk dial:** advice changes with your position. It protects a lead and attacks when chasing, and shows your title probability.
+- **What-if scenarios:** "If Haaland blanks you finish 2nd; if he hauls you finish 5th"
+- **Hindsight engine:** how many points and what rank you would have had by following ARKILO all season, and where the model was wrong
+- **Decision journal** that separates decision quality from luck
+- **9:16 story cards** for sharing on Instagram and TikTok
+- **English and Arabic** (right-to-left) interface. It opens in your device's language; add `?lang=en` or `?lang=ar` to a link to choose.
+- Installable **PWA** that works offline with the last data it loaded
 
 ---
 
-## إعداد فريق افتراضي للموقع (اختياري)
+## How it works
 
-إن أردت أن يفتح الموقع على فريقك لكل زائر لم يُدخل رقمه، وأن يُحدَّث فريقك ودوريك تلقائياً على الخادم، ضع الأرقام في [`config.json`](https://github.com/h2ssanali/fpl-edge/edit/main/config.json):
-
-<div dir="ltr">
-
-```json
-{
-  "teamId": "1234567",
-  "leagueIds": [123456],
-  "relayUrl": ""
-}
+```
+GitHub Actions (every 6 h, hourly on deadline day)
+        │  fetch-data.mjs: polite, throttled calls to the official FPL API
+        ▼
+  `data` branch: compact JSON in public/data/
+        │
+        ▼
+Deploy workflow: build the Vite + React app with the data, publish to GitHub Pages
+        │
+        ▼
+Browser: engine + 10,000-run Monte Carlo in a Web Worker
 ```
 
-</div>
-
-حفظ الملف على GitHub يشغّل تحديث البيانات وإعادة النشر تلقائياً. يمكنك بدلاً من ذلك تشغيل [Actions ← Refresh FPL data](https://github.com/h2ssanali/fpl-edge/actions/workflows/data.yml) ← **Run workflow** مع `team_id` و`league_ids`. وإن تركت الدوريات فارغة نكتشف دورياتك الخاصة تلقائياً. بدون أي إعداد يعمل الموقع في **الوضع التجريبي** على متصدّر الترتيب العام.
-
----
-
-## كيف تعمل التحديثات؟
-
-واجهة FPL الرسمية لا تسمح للمتصفح باستدعائها مباشرة (لا يوجد CORS)، لذلك:
-
-1. سير العمل `.github/workflows/data.yml` يجلب البيانات من `fantasy.premierleague.com/api` بأدب (طلبات محدودة ومتباعدة مع إعادة المحاولة)، ويكتب ملفات JSON مضغوطة في `public/data/`، ثم يحفظها في المستودع ويعيد نشر الموقع.
-2. الجدول: **كل 6 ساعات**، و**كل ساعة في يوم الموعد النهائي**، ويمكن تشغيله يدوياً في أي وقت.
-3. يُحفظ سجل يومي للأسعار والملكية في `public/data/history/` لتعمل الاتجاهات ورادار الأسعار.
-4. الجولات المنتهية تُخزَّن ولا تُجلب مرة أخرى.
-5. الموقع **تطبيق PWA**: أضفه إلى الشاشة الرئيسية من المتصفح، ويعمل دون اتصال بآخر بيانات محفوظة.
-
-كل دفعة إلى `main` تبني الموقع وتنشره عبر `.github/workflows/deploy.yml`.
+- The official FPL API sends no CORS headers, so shared data (players, fixtures, live points) is fetched by a scheduled workflow and served as static files.
+- Your own team is loaded in the browser through a small relay: either the project's free Cloudflare Worker ([`relay/worker.js`](relay/worker.js)) or the public r.jina.ai reader as a fallback.
+- Automated data commits go to the [`data`](https://github.com/h2ssanali/fpl-edge/tree/data) branch, so `main` only holds code.
 
 ---
 
-## التحكم بمن يدخل الموقع (رموز الدعوة)
+## Run it locally
 
-بدون رموز يبقى الموقع مفتوحاً للجميع. بمجرد إضافة أول رمز يصبح للمدعوين فقط: كل زائر يكتب رمزه مرة واحدة على جهازه.
-
-**الطريقة السهلة:** اطلب من Claude: «أضف أحمد» أو «احذف أحمد». يُنشئ رمزاً عشوائياً (مثل `ARK-7KQ2-9MXD`) ويعطيك إياه في المحادثة، ويحفظ في المستودع بصمته المشفّرة فقط (`access/codes.json`)، ثم يُنشر الموقع تلقائياً.
-
-**بنفسك (للمطوّر):**
-
-<div dir="ltr">
-
-```bash
-npm run invite -- add "Ahmad"      # prints the new code
-npm run invite -- remove "Ahmad"   # revokes it
-npm run invite -- list
-```
-
-</div>
-
-ثم ادفع التعديل إلى `main`. ويمكن أيضاً إضافة رموز عبر GitHub ← Settings ← Secrets ← Actions باسم `ACCESS_CODES` (سطر لكل شخص: `الاسم: الرمز`) ثم إعادة النشر.
-
-- **رابط يدخل مباشرة:** `https://h2ssanali.github.io/fpl-edge/?code=الرمز`
-- الرموز لا تفرق بين الأحرف الكبيرة والصغيرة ولا تهتم بالمسافات.
-- لا يُنشر أي رمز، فقط بصمته المشفّرة.
-- عند حذف شخص يُطلب منه الرمز في زيارته التالية ولا يستطيع الدخول.
-- هذه حماية تمنع الزائر العادي، لا مبرمجاً مصمماً، لأن ملفات بيانات اللاعبين نفسها عامة.
-
----
-
-## التشغيل محلياً (للمطورين)
-
-<div dir="ltr">
+Requires Node.js 22 or newer.
 
 ```bash
 npm install
-npm run data      # يجلب البيانات (يحتاج اتصالاً بموقع FPL)
-npm run dev       # http://localhost:5173/fpl-edge/
-npm test          # اختبارات المحرك (Vitest)
+npm run data:pull   # copy the latest data from the `data` branch (fast)
+# or: npm run data  # fetch fresh data from the FPL API (slower)
+npm run dev         # http://localhost:5173/fpl-edge/
+npm test            # engine tests (Vitest)
 npm run build
 ```
 
-</div>
+### Project layout
 
-**البنية:** Vite + React + TypeScript · المحرك في `src/engine/` (نموذج الفرق، ملفات اللاعبين، التوقعات، مونت كارلو، المُحسِّن، الفريق الحلم، الدوري والاستراتيجية، حمض الخصوم، الشرائح، الأثر الرجعي) · العامل `src/worker/` · الشاشات `src/screens/` · جلب البيانات `scripts/fetch-data.mjs`.
+| Path | What's there |
+|---|---|
+| `src/engine/` | Projection model, Monte Carlo, optimizer, rivals, chips, hindsight. Pure TypeScript with no React. |
+| `src/worker/` | Web Worker that runs the simulations |
+| `src/screens/` | One file per screen |
+| `src/i18n.tsx` | All Arabic and English text |
+| `scripts/fetch-data.mjs` | Data pipeline used by GitHub Actions |
+| `relay/worker.js` | Optional Cloudflare Worker (FPL relay and optional invite gate) |
 
 ---
 
-## إعداد لمرة واحدة: GitHub Pages
+## Self-hosting your own copy
 
-إن لم يظهر الموقع بعد أول نشر: **Settings ← Pages ← Build and deployment ← Source: GitHub Actions**، ثم أعد تشغيل سير العمل «Deploy to GitHub Pages».
+1. Fork the repo, then go to **Settings → Pages → Source: GitHub Actions**.
+2. Optional: put your team ID and mini-league IDs in [`config.json`](config.json) so your copy opens on your team. Without them, the site shows a demo using the overall #1 manager.
+3. Optional: deploy [`relay/worker.js`](relay/worker.js) to Cloudflare Workers (free plan) and put its URL in `config.json` → `relayUrl` for faster team loading. Step-by-step setup (in Arabic) is in [README.ar.md](README.ar.md).
+4. Optional: lock your copy to invited friends with `npm run invite -- add "Name"`. With no codes, the site is open to everyone.
 
-> ARKILO مشروع شخصي غير رسمي وغير مرتبط بالدوري الإنجليزي الممتاز أو Fantasy Premier League.
+---
 
-</div>
+## Contributing
+
+Contributions are welcome, especially to the engine, tests, translations and accessibility. Read [CONTRIBUTING.md](CONTRIBUTING.md) and look for issues labelled [`good first issue`](https://github.com/h2ssanali/fpl-edge/labels/good%20first%20issue).
+
+Found a security problem? See [SECURITY.md](SECURITY.md).
+
+If ARKILO helps you, a ⭐ helps other managers find it.
+
+## License
+
+Copyright © 2026 h2ssanali. Licensed under the [GNU Affero General Public License v3.0](LICENSE).
+
+You can use, change and self-host ARKILO freely. If you run a modified version as a public service, you must publish your source code under the same license. For a different licence (for example, for a closed-source product), contact the maintainer through GitHub.
+
+> ARKILO is an unofficial fan project. It is not affiliated with or endorsed by the Premier League or Fantasy Premier League.
