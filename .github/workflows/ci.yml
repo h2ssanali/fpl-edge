@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main, data]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Load data from the data branch
+        run: |
+          if git fetch --depth=1 origin data; then
+            git archive FETCH_HEAD public/data | tar -x
+          fi
+          test -f public/data/core.json || node scripts/fetch-data.mjs
+      - run: npm test
+      - run: npm run build
