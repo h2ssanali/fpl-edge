@@ -1,11 +1,12 @@
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { Empty, MiniShirt, PageHeader, PName } from '../components/ui';
+import { Empty, MiniShirt, PageHeader, PName, useDate } from '../components/ui';
 import { Bar } from '../components/viz';
 
 export function Injuries() {
   const { t, pct, fmt } = useI18n();
   const { analysis: a } = useStore();
+  const when = useDate();
   if (!a) return null;
   const list = a.injuries.slice(0, 60);
   return (
@@ -25,7 +26,7 @@ export function Injuries() {
                     {x.leagueEo > 0 && <span className="pill">{t('cap.leagueEo')} <span className="num">{fmt(x.leagueEo, 0)}%</span></span>}
                   </div>
                   {x.news && <div className="small muted" dir="ltr" style={{ textAlign: 'start' }}>{x.news}</div>}
-                  {x.newsAdded && <div className="tiny faint num" dir="ltr">{new Date(x.newsAdded).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>}
+                  {x.newsAdded && <div className="tiny faint">{when(x.newsAdded, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>}
                 </div>
                 <div style={{ width: 70, textAlign: 'end' }}>
                   <div className="num" style={{ fontWeight: 700 }}>{pct(x.pStart)}</div>

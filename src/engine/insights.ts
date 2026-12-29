@@ -1,7 +1,7 @@
 import type { ModelData } from './data';
 import { buildContext, projectGw } from './projection';
 import { bestXI, toMembers } from './squad';
-import { actualSquadPoints } from './backtest';
+import { actualSquadPoints, expectedPicksPoints } from './backtest';
 import type { ManagerFile, Player, Snapshot, TopSample } from './types';
 
 // ---------------------------------------------------------------------------
@@ -42,7 +42,7 @@ export function decisionJournal(data: ModelData, manager: ManagerFile): JournalE
     const sorted = [...pk.picks].sort((a, b) => a[1] - b[1]);
     const xi = sorted.filter((p) => p[1] <= 11 || pk.chip === 'bboost').map((p) => p[0]);
     const cap = pk.picks.find((p) => p[3] === 1)?.[0] ?? xi[0];
-    const expected = xi.reduce((s, id) => s + xp(id), 0) + xp(cap) * (chipMult - 1) - hist.cost;
+    const expected = expectedPicksPoints(pk, hist.cost, xp);
     const members = toMembers(pk.picks.map((p) => p[0]).filter((id) => data.players.has(id)), data.players);
     const best = bestXI(members, xp);
     const bestCap = best.captain?.id ?? cap;

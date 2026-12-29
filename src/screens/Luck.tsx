@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { MiniShirt, Money, PageHeader, PName, Seg, usePlayer } from '../components/ui';
+import { Explain, MiniShirt, Money, PageHeader, PName, Seg, usePlayer } from '../components/ui';
 import { useGwHistory } from './Player';
 
 type Span = 'season' | 'recent';
@@ -58,7 +58,7 @@ export function Luck() {
             </div>
           </div>
           <div style={{ textAlign: 'end', minWidth: 64 }}>
-            <div className={`num ${kind === 'due' ? 'good' : 'warn'}`} style={{ fontWeight: 700, fontSize: '1.2rem' }}>{r.diff > 0 ? '+' : ''}{fmt(r.diff)}</div>
+            <div className={`num ${kind === 'due' ? 'good' : 'warn'}`} style={{ fontWeight: 700, fontSize: '1.2rem' }}>{r.diff > 0 ? '\u200E+' : '\u200E'}{fmt(r.diff)}</div>
             <div className="tiny muted">{t('lk.diffLbl')}</div>
           </div>
         </div>
@@ -75,9 +75,9 @@ export function Luck() {
           </div>
         </div>
         <div className="facts">
-          <span className="fact">{t('pp.goals')} <b>{r.g}</b> <span className="muted">/ xG {fmt(r.xg)}</span></span>
-          <span className="fact">{t('pp.assists')} <b>{r.a}</b> <span className="muted">/ xA {fmt(r.xa)}</span></span>
-          <span className="fact">xGI/90 <b>{fmt(((r.xg + r.xa) / r.mins) * 90, 2)}</b></span>
+          <span className="fact">{t('pp.goals')} <b>{r.g}</b> <span className="muted">{t('lk.fromChances', { v: fmt(r.xg) })}</span></span>
+          <span className="fact">{t('pp.assists')} <b>{r.a}</b> <span className="muted">{t('lk.fromChances', { v: fmt(r.xa) })}</span></span>
+          <span className="fact">{t('lk.perMatch')} <b>{fmt(((r.xg + r.xa) / r.mins) * 90, 2)}</b></span>
           <span className="fact">{t('dc.next6')} <b>{fmt((a.players[r.id]?.xp ?? []).slice(0, 6).reduce((s, x) => s + x, 0))}</b></span>
         </div>
       </article>
@@ -87,12 +87,12 @@ export function Luck() {
   return (
     <div>
       <PageHeader title={t('lk.title')} sub={t('lk.sub')} back="#/more" />
-      <div className="card"><p style={{ margin: 0, lineHeight: 1.8 }}>{t('lk.explain')}</p></div>
+      <Explain title={t('lk.whatTitle')}><p>{t('lk.explain')}</p><p>{t('lk.note')}</p></Explain>
       <div style={{ marginTop: 12 }}>
         <Seg full value={span} onChange={setSpan} options={[{ value: 'season', label: t('lk.season') }, { value: 'recent', label: t('lk.recent') }]} />
       </div>
       <div style={{ marginTop: 8 }}>
-        <Seg full value={pos} onChange={setPos} options={[{ value: 0, label: t('tr.all') }, { value: 2, label: t('dc.def') }, { value: 3, label: t('dc.mid') }, { value: 4, label: t('dc.fwd') }]} />
+        <Seg full value={pos} onChange={setPos} options={[{ value: 0, label: t('tr.all') }, { value: 2, label: t('pos.s.2') }, { value: 3, label: t('pos.s.3') }, { value: 4, label: t('pos.s.4') }]} />
       </div>
 
       <h2 className="section-title">{t('lk.dueTitle')}</h2>
@@ -102,7 +102,6 @@ export function Luck() {
       <h2 className="section-title">{t('lk.hotTitle')}</h2>
       <p className="small muted" style={{ marginTop: -4 }}>{t('lk.hotSub')}</p>
       <div className="stack">{lucky.map((r) => card(r, 'hot'))}</div>
-      <p className="tiny muted" style={{ margin: '10px 2px 0', lineHeight: 1.7 }}>{t('lk.note')}</p>
     </div>
   );
 }

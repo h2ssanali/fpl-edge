@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { Empty, PageHeader, usePlayer } from '../components/ui';
+import { Empty, Explain, PageHeader, usePlayer } from '../components/ui';
 import { useMe } from '../components/MyRank';
 import { bestXI } from '../engine/squad';
 import type { ChipAdvice } from '../engine/chips';
@@ -33,12 +33,16 @@ export function Chips() {
 
   return (
     <div>
-      <PageHeader title={t('ch.title')} back="#/more" />
-      <div className="card"><p style={{ margin: 0, lineHeight: 1.8 }}>{t('ch.explain')}</p></div>
+      <PageHeader title={t('ch.title')} sub={t('ch.sub')} back="#/more" />
+      <Explain><p>{t('ch.explain')}</p><p>{t('ch.barsNote')}</p></Explain>
       {!me ? <Empty>{t('tr.noSquad')}</Empty> : !chips ? <div className="card" style={{ marginTop: 12 }}><div className="skeleton" style={{ height: 120 }} /><p className="small muted">{t('ch.computing')}</p></div> : (
         <div className="stack" style={{ marginTop: 12 }}>
+          {[...new Set(chips.filter((c) => c.available && c.best).map((c) => c.best!.gw))].map((gw) => {
+            const same = chips.filter((c) => c.available && c.best?.gw === gw);
+            return same.length > 1 && <div key={gw} className="card"><p style={{ margin: 0, lineHeight: 1.7 }}>{t('ch.clash', { chips: same.map((c) => NAMES[c.chip]).join(' · '), gw })}</p></div>;
+          })}
           {!chips.some((c) => c.available) && <div className="card"><p style={{ margin: 0 }}>{t('ch.noneAvail')}</p></div>}
-          {chips.map((c) => {
+          {[...chips].sort((x, y) => Number(y.available) - Number(x.available) || (x.best?.gw ?? 99) - (y.best?.gw ?? 99)).map((c) => {
             const vals = c.values.filter((v) => !c.window || (v.gw >= c.window[0] && v.gw <= c.window[1]));
             const max = Math.max(1, ...vals.map((v) => v.value));
             const used = usedIn(c.chip);
@@ -52,9 +56,9 @@ export function Chips() {
                     <div className="small muted">{t(`ch.desc.${c.chip}`)}</div>
                   </div>
                   {c.best && (
-                    <div style={{ textAlign: 'end', minWidth: 90 }}>
+                    <div style={{ textAlign: 'end', flex: 'none' }}>
                       <div className="card-label">{t('ch.best')}</div>
-                      <div className="mid-num accent-text">{t('gw')} {c.best.gw}</div>
+                      <div className="mid-num accent-text" style={{ whiteSpace: 'nowrap' }}>{t('gw')} {c.best.gw}</div>
                     </div>
                   )}
                 </div>
@@ -66,7 +70,7 @@ export function Chips() {
                 {c.chip === 'freehit' && c.available && <a className="btn small primary" href={`#/more/freehit${c.best ? `?gw=${c.best.gw}` : ''}`} style={{ marginTop: 8 }}>{t('fh.cta')}</a>}
                 {vals.length > 0 && (
                   <>
-                    <div className="row" style={{ alignItems: 'flex-end', gap: 4, height: 70, marginTop: 10 }} dir="ltr">
+                    <div className="row" style={{ alignItems: 'flex-end', gap: 4, height: 84, marginTop: 16 }} dir="ltr">
                       {vals.map((v) => (
                         <div key={v.gw} style={{ flex: 1, textAlign: 'center' }} title={`GW${v.gw}: ${fmt(v.value)}`}>
                           <div className="tiny num">{fmt(v.value, 0)}</div>
@@ -75,7 +79,7 @@ export function Chips() {
                         </div>
                       ))}
                     </div>
-                    <p className="tiny muted" style={{ margin: '6px 0 0' }}>{t('ch.barsNote')}</p>
+                    <p className="tiny muted" style={{ margin: '6px 0 0' }}>{t('ch.bars')}</p>
                   </>
                 )}
               </article>

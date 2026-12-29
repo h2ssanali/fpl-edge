@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { MiniShirt, Money, PageHeader, PName, Reasons, Seg, usePlayer } from '../components/ui';
+import { Explain, MiniShirt, Money, PageHeader, PName, Reasons, Seg, usePlayer } from '../components/ui';
 import { Pitch } from '../components/Pitch';
 import { IconArrowDown, IconArrowUp } from '../components/icons';
 import { checkLocks, type WildcardKind, type WildcardOption } from '../engine/wildcard';
@@ -9,8 +9,6 @@ import type { Pos } from '../engine/types';
 import { searchKey } from '../data/names';
 
 interface Result { budget: number; options: WildcardOption[] }
-
-const POS = ['', 'GKP', 'DEF', 'MID', 'FWD'];
 
 export function Wildcard() {
   const { t, fmt } = useI18n();
@@ -84,8 +82,8 @@ export function Wildcard() {
 
   return (
     <div>
-      <PageHeader title={t('wc.title')} back="#/more" />
-      <div className="card"><p style={{ margin: 0, lineHeight: 1.8 }}>{t('wc.explain')}</p></div>
+      <PageHeader title={t('wc.title')} sub={t('wc.sub')} back="#/more" />
+      <Explain><p>{t('wc.explain')}</p></Explain>
 
       <div className="kv" style={{ marginTop: 12 }}>
         <div><div className="k">{t('wc.budget')}</div><div className="v"><Money v={budget} /></div></div>
@@ -103,7 +101,7 @@ export function Wildcard() {
                 <MiniShirt id={p.id} />
                 <div className="grow" style={{ minWidth: 0 }}>
                   <div className="name"><PName id={p.id} withTeam /></div>
-                  <div className="sub">{POS[p.pos]} · <Money v={p.cost} /> · {fmt(xpN(p.id))} {t('wc.ptsShort')}</div>
+                  <div className="sub">{t(`pos.${p.pos}`)} · <Money v={p.cost} /> · {fmt(xpN(p.id))} {t('wc.ptsShort')}</div>
                 </div>
                 <button className={`btn small ${locked.includes(p.id) ? 'primary' : ''}`} onClick={() => { toggle(locked, setLocked, p.id); setExcluded(excluded.filter((x) => x !== p.id)); }}>{t('wc.want')}</button>
                 <button className={`btn small ghost ${excluded.includes(p.id) ? 'bad' : ''}`} onClick={() => { toggle(excluded, setExcluded, p.id); setLocked(locked.filter((x) => x !== p.id)); }}>{t('wc.dontWant')}</button>
@@ -119,7 +117,7 @@ export function Wildcard() {
         </div>
       )}
       {!check.ok && (
-        <p className="small bad">{check.problem === 'position' ? t('wc.errPos', { pos: POS[check.pos ?? 1] }) : check.problem === 'team' ? t('wc.errTeam', { team: pl.teamShort(check.team ?? 0) }) : t('wc.errBudget')}</p>
+        <p className="small bad">{check.problem === 'position' ? t('wc.errPos', { pos: t(`pos.${check.pos ?? 1}`) }) : check.problem === 'team' ? t('wc.errTeam', { team: pl.teamShort(check.team ?? 0) }) : t('wc.errBudget')}</p>
       )}
 
       <h2 className="section-title">{t('wc.step2')}</h2>
@@ -192,7 +190,7 @@ export function Wildcard() {
             {highlights.map((m) => (
               <div key={m.id} className="card" style={{ padding: '10px 14px' }}>
                 <div className="row between">
-                  <div className="row" style={{ minWidth: 0 }}><MiniShirt id={m.id} /><div style={{ minWidth: 0 }}><div className="name"><PName id={m.id} withTeam /></div><div className="sub">{POS[m.pos]} · <Money v={players.get(m.id)?.cost ?? 0} /> · {t('fx.owned', { p: (players.get(m.id)?.sel ?? 0).toFixed(1) })}</div></div></div>
+                  <div className="row" style={{ minWidth: 0 }}><MiniShirt id={m.id} /><div style={{ minWidth: 0 }}><div className="name"><PName id={m.id} withTeam /></div><div className="sub">{t(`pos.${m.pos}`)} · <Money v={players.get(m.id)?.cost ?? 0} /> · {t('fx.owned', { p: (players.get(m.id)?.sel ?? 0).toFixed(1) })}</div></div></div>
                   <div style={{ textAlign: 'end' }}><div className="num accent-text" style={{ fontWeight: 700, fontSize: '1.15rem' }}>{fmt(xpN(m.id))}</div><div className="tiny muted">{t('wc.ptsShort')}</div></div>
                 </div>
                 <div className="small muted" style={{ marginTop: 4 }}>{t('wc.nextFx', { fx: next3(m.id) })}</div>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { PageHeader, PName, Seg } from '../components/ui';
+import { Explain, PageHeader, PName, Seg } from '../components/ui';
 import type { Player } from '../engine/types';
 
 type Kind = 'pen' | 'fk' | 'setp';
@@ -28,7 +28,7 @@ export function SetPieces() {
   return (
     <div>
       <PageHeader title={t('sp.title')} sub={t('sp.sub')} back="#/more" />
-      <div className="card"><p style={{ margin: 0, lineHeight: 1.8 }}>{t('sp.explain')}</p></div>
+      <Explain title={t('sp.whatTitle')}><p>{t('sp.explain')}</p><p>{t('sp.source')}</p></Explain>
       {a.me && (
         <div style={{ marginTop: 10 }}>
           <Seg full value={mode} onChange={setMode} options={[{ value: 'all', label: t('sp.all') }, { value: 'mine', label: t('sp.mine') }]} />
@@ -51,7 +51,6 @@ export function SetPieces() {
           </article>
         ))}
       </div>
-      <p className="tiny muted" style={{ margin: '10px 2px 0' }}>{t('sp.source')}</p>
     </div>
   );
 }

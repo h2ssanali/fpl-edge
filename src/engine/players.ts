@@ -2,6 +2,7 @@ import type { ModelData } from './data';
 import { teamFixtures } from './data';
 import type { Player, Pos } from './types';
 import { clamp, shrink } from './math';
+import { ONE_MATCH_DAMP, readEvidence, type Evidence } from './evidence';
 
 /**
  * Per-player profile derived from gameweek history up to (not including) `asOfGw`:
@@ -33,6 +34,8 @@ export interface PlayerProfile {
   sample: number;
   recentMins: number[]; // most recent first, one entry per team gameweek
   rotationRisk: boolean;
+  /** What the last six games really say about him (see evidence.ts). */
+  evidence: Evidence;
   newsFlag: 'none' | 'doubt' | 'out' | 'gone';
 }
 
@@ -73,6 +76,25 @@ export function availability(p: Player, aheadGws = 0): { avail: number; flag: Pl
   }
 }
 
+/**
+ * Gameweeks missed through a layoff rather than a lost place: three or more blanks in a row
+ * for someone who was starting before them, and who has since played again (or is flagged
+ * injured or suspended right now). `mins`/`starts` are per team gameweek, most recent first.
+ */
+export function layoffWeeks(mins: number[], starts: number[], flagged: boolean): Set<number> {
+  const out = new Set<number>();
+  for (let i = 0; i < mins.length; i++) {
+    if (mins[i] > 0) continue;
+    let end = i;
+    while (end < mins.length && mins[end] === 0) end++;
+    const before = starts.slice(end, end + 3);
+    const wasStarting = before.length >= 2 && before.filter((s) => s > 0).length >= 2;
+    if (end - i >= 3 && wasStarting && (i > 0 || flagged)) for (let k = i; k < end; k++) out.add(k);
+    i = end;
+  }
+  return out;
+}
+
 export function buildProfiles(data: ModelData, asOfGw: number, opts: { ignoreStatus?: boolean } = {}): Map<number, PlayerProfile> {
   const gws = [...data.live.keys()].filter((g) => g < asOfGw).sort((a, b) => b - a); // most recent first
   const out = new Map<number, PlayerProfile>();
@@ -93,18 +115,25 @@ export function buildProfiles(data: ModelData, asOfGw: number, opts: { ignoreSta
     const playedGws = teamGws.get(p.team) ?? [];
     let wMins = 0, wXg = 0, wXa = 0, wSaves = 0, wBonus = 0, wBpsBase = 0, wYc = 0;
     let wStarts = 0, wObs = 0, starts = 0, s60 = 0, subs = 0, nonStarts = 0, dcHits = 0, dcObs = 0;
+    let seasonStarts = 0, seasonObs = 0;
     const recentMins: number[] = [];
+    const flagged = !opts.ignoreStatus && (p.status === 'i' || p.status === 'd' || p.status === 's');
+    const rows = playedGws.map((gw) => data.live.get(gw)?.get(p.id));
+    const layoff = layoffWeeks(rows.map((r) => r?.mins ?? 0), rows.map((r) => r?.starts ?? 0), flagged);
     playedGws.forEach((gw, age) => {
-      const row = data.live.get(gw)?.get(p.id);
+      const row = rows[age];
       const nFix = Math.max(1, teamFixtures(data, gw, p.team).length);
       const mins = row?.mins ?? 0;
       const st = row?.starts ?? 0;
       recentMins.push(mins);
-      const w = Math.pow(0.82, age); // recency weight for minutes/role
+      if (layoff.has(age)) return; // injured, not dropped: says nothing about his place
+      const w = Math.pow(0.75, age); // recency weight for minutes/role
       const wr = Math.pow(0.9, age); // slower decay for per-90 skill rates
       wObs += w * nFix;
       wStarts += w * Math.min(st, nFix);
       starts += st;
+      seasonStarts += Math.min(st, nFix);
+      seasonObs += nFix;
       if (st > 0 && mins / nFix >= 60) s60 += Math.min(st, nFix);
       if (st < nFix) {
         nonStarts += nFix - st;
@@ -128,17 +157,23 @@ export function buildProfiles(data: ModelData, asOfGw: number, opts: { ignoreSta
 
     const n90 = wMins / 90;
     const costFactor = Math.pow(p.cost / (avgCostByPos.get(p.pos) ?? p.cost), 1.3);
-    const xg90 = shrink(n90 ? wXg / n90 : 0, n90, prior.xg90 * costFactor, 3);
-    const xa90 = shrink(n90 ? wXa / n90 : 0, n90, prior.xa90 * costFactor, 3);
+    // Prior weights and the one-match damper were chosen by replaying GW5-17 of 2026/27 (see Method).
+    const evidence = readEvidence(rows);
+    const damp = 1 - ONE_MATCH_DAMP * evidence.oneMatch;
+    const xg90 = damp * shrink(n90 ? wXg / n90 : 0, n90, prior.xg90 * costFactor, 5);
+    const xa90 = damp * shrink(n90 ? wXa / n90 : 0, n90, prior.xa90 * costFactor, 6);
     const saves90 = p.pos === 1 ? shrink(n90 ? wSaves / n90 : 0, n90, 2.8, 3) : 0;
-    const bonus90 = shrink(n90 ? wBonus / n90 : 0, n90, prior.bonus90 * costFactor, 4);
+    // Bonus follows goals, so a single haul inflates it: trust it slowly.
+    const bonus90 = damp * shrink(n90 ? wBonus / n90 : 0, n90, prior.bonus90 * costFactor, 10);
     const bpsBase90 = shrink(n90 ? (wBpsBase / n90) : 0, n90, prior.bpsBase, 3);
     const yc90 = shrink(n90 ? wYc / n90 : 0, n90, 0.15, 5);
-    const pDC = shrink(dcObs ? dcHits / dcObs : 0, dcObs, prior.pDC, 4);
+    const pDC = shrink(dcObs ? dcHits / dcObs : 0, dcObs, prior.pDC, 6);
 
-    // Start rate: shrink toward a cost-based prior (cheap fringe players start less).
-    const startPrior = clamp(0.15 + 0.6 * (costFactor - 0.6), 0.1, 0.8);
-    const startRate = shrink(wObs ? wStarts / wObs : startPrior, wObs, startPrior, 1.2);
+    // Start rate: recent team sheets, shrunk toward his role over the whole season. A regular
+    // keeps his place after one rest; a squad player doesn't become a starter after two games.
+    const costPrior = clamp(0.15 + 0.6 * (costFactor - 0.6), 0.1, 0.8);
+    const rolePrior = shrink(seasonObs ? seasonStarts / seasonObs : costPrior, seasonObs, costPrior, 1);
+    const startRate = shrink(wObs ? wStarts / wObs : rolePrior, wObs, rolePrior, 2);
     const p60GivenStart = shrink(starts ? s60 / starts : 0.8, starts, 0.82, 2);
     const subRate = shrink(nonStarts ? subs / nonStarts : 0.25, nonStarts, 0.25, 2);
 
@@ -149,7 +184,7 @@ export function buildProfiles(data: ModelData, asOfGw: number, opts: { ignoreSta
     out.set(p.id, {
       id: p.id, pos: p.pos, team: p.team, avail: st.avail, startRate, p60GivenStart, subRate,
       xg90, xa90, saves90, bonus90, bpsBase90, pDC, yc90, sample: playedGws.length, recentMins,
-      rotationRisk, newsFlag: st.flag,
+      rotationRisk, evidence, newsFlag: st.flag,
     });
   }
   return out;

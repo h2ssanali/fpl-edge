@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
 import { Shirt } from './Shirt';
@@ -15,15 +15,34 @@ export function Seg<T extends string | number>({ value, options, onChange, full 
   );
 }
 
-export function PageHeader({ title, sub, back }: { title: string; sub?: string; back?: string }) {
+/** `back` is a page address, or "prev" for pages opened from many places: it returns to wherever you came from. */
+export function PageHeader({ title, sub, back, backLabel }: { title: string; sub?: string; back?: string; backLabel?: string }) {
   const { t } = useI18n();
+  const prev = back === 'prev';
+  const goPrev = (e: MouseEvent) => { if (window.history.length > 1) { e.preventDefault(); window.history.back(); } };
   return (
     <header>
-      {back && <a href={back} className="card-link row small" style={{ gap: 4, marginBottom: 4 }}><IconBack width={14} height={14} className="back-ico" /> {t('tab.more')}</a>}
+      {back && (
+        <a href={prev ? '#/home' : back} onClick={prev ? goPrev : undefined} className="card-link row small" style={{ gap: 4, marginBottom: 4 }}>
+          <IconBack width={14} height={14} className="back-ico" /> {backLabel ?? t(prev ? 'ui.back' : 'tab.more')}
+        </a>
+      )}
       <h1 className="page-title">{title}</h1>
       {sub && <p className="page-sub">{sub}</p>}
     </header>
   );
+}
+
+/** Collapsed explanation: the page shows its answer first, the "how" only when asked for. */
+export function Explain({ title, children }: { title?: string; children: ReactNode }) {
+  const { t } = useI18n();
+  return <details className="explain"><summary>{title ?? t('ui.how')}</summary><div>{children}</div></details>;
+}
+
+/** Dates in the site's language with Western digits, whatever the phone is set to. */
+export function useDate() {
+  const { lang } = useI18n();
+  return (d: string | number | Date, opts: Intl.DateTimeFormatOptions) => new Date(d).toLocaleString(lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', opts);
 }
 
 export function useNow(intervalMs = 1000) {
@@ -60,6 +79,8 @@ export function usePlayer() {
     team: (id: number) => teams.get(players.get(id)?.team ?? 0)?.short ?? '',
     teamShort: (teamId: number) => teams.get(teamId)?.short ?? '',
     p: (id: number) => players.get(id),
+    /** Injured, suspended, doubtful or otherwise not certain to be available. */
+    flagged: (id: number) => { const p = players.get(id); return !!p && (p.status !== 'a' || (p.cop != null && p.cop < 100)); },
   };
 }
 

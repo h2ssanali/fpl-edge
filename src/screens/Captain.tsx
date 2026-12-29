@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { Empty, MiniShirt, PageHeader, PName, Reasons, Seg, usePlayer } from '../components/ui';
+import { Empty, Explain, MiniShirt, PageHeader, PName, Reasons, Seg, usePlayer } from '../components/ui';
 import { CountUp, RangeBar } from '../components/viz';
 import type { CaptainOption } from '../engine/analyze';
 
@@ -30,31 +30,9 @@ export function Captain() {
   const scale = Math.max(...options.map((c) => c.capDist.p90), 10);
   return (
     <div>
-      <PageHeader title={t('cap.title')} sub={t('cap.sub')} />
+      <PageHeader title={t('cap.title')} sub={t('cap.sub', { gw: a.gw })} />
       <Seg full value={mode} onChange={setMode} options={[{ value: 'safe', label: t('cap.safe') }, { value: 'upside', label: t('cap.upside') }]} />
-      <div className={`card ${mode === 'upside' ? 'accent' : ''}`} style={{ margin: '10px 0 14px', padding: 12 }} key={`hint-${mode}`}>
-        <div className="small">{mode === 'safe' ? t('cap.safeExplain') : t('cap.upsideExplain')}</div>
-        <div className="tiny muted" style={{ marginTop: 6, lineHeight: 1.7 }}>{t('cap.howRead')}</div>
-      </div>
-      <section className="card accent glass" style={{ marginBottom: 14 }}>
-        <div className="display" style={{ fontSize: '1.1rem' }}>{t('cap.whyTitle', { gw: a.gw })}</div>
-        <ol style={{ margin: '8px 0 0', paddingInlineStart: 20 }}>
-          {options.slice(0, 3).map((c, i) => {
-            const ps = a.players[c.id];
-            const fxTxt = (ps?.fx ?? []).map((f) => `${pl.teamShort(f.opp)} (${t(f.home ? 'H' : 'A')})`).join(' + ') || t('r.blank');
-            const others = Math.min(100, (c.leagueEo || c.topEo * 2) / 2);
-            const next = options[i + 1];
-            return (
-              <li key={c.id} style={{ marginBottom: 8, lineHeight: 1.7 }}>
-                <b><PName id={c.id} /></b>{' — '}
-                {t('cap.whyLine', { pts: fmt(c.capDist.mean), goal: pct(c.dist.pGoal), fx: fxTxt, start: pct(ps?.pStart ?? 0) })}
-                {mode === 'upside' && <> {t('cap.whyOthers', { p: fmt(others, 0) })}</>}
-                {i === 0 && next && <div className="small muted">{t(mode === 'safe' ? 'cap.whyBeatSafe' : 'cap.whyBeatUp', { name: pl.name(next.id), diff: fmt(c.capDist.mean - next.capDist.mean), p10: fmt(c.capDist.p10, 0), p10b: fmt(next.capDist.p10, 0) })}</div>}
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+      <p className="small muted" style={{ margin: '10px 2px 12px' }} key={`hint-${mode}`}>{t(mode === 'safe' ? 'cap.safeExplain' : 'cap.upsideExplain')}</p>
       <div className="stack" key={mode}>
         {options.map((c, i) => {
           const ps = a.players[c.id];
@@ -69,7 +47,7 @@ export function Captain() {
                   <div style={{ minWidth: 0 }}>
                     <div className="name"><PName id={c.id} /> {i === 0 && <span className="pill accent">{mode === 'safe' ? t('cap.pickSafe') : t('cap.pickUpside')}</span>}</div>
                     <div className="sub">
-                      {pl.team(c.id)} · {fx.map((f) => `${pl.teamShort(f.opp)} (${t(f.home ? 'H' : 'A')})`).join(' + ') || t('r.blank')}
+                      {fx.length > 0 && t('home.vs', { fx: '' })}{fx.map((f) => `${pl.teamShort(f.opp)} (${t(f.home ? 'H' : 'A')})`).join(' + ') || t('r.blank')}
                     </div>
                   </div>
                 </div>
@@ -79,6 +57,7 @@ export function Captain() {
                 </div>
               </div>
               <RangeBar low={c.capDist.p10} mid={c.capDist.median} high={c.capDist.p90} scale={scale} />
+              {i === 0 && options[1] && <p className="small" style={{ margin: '10px 0 0', lineHeight: 1.7 }}>{t(mode === 'safe' ? 'cap.whyBeatSafe' : 'cap.whyBeatUp', { name: pl.name(options[1].id), diff: fmt(c.capDist.mean - options[1].capDist.mean), p10: fmt(c.capDist.p10, 0), p10b: fmt(options[1].capDist.p10, 0) })}</p>}
               <div className="facts">
                 <span className="fact">{t('cap.fGoal')} <b>{pct(c.dist.pGoal)}</b></span>
                 <span className="fact">{t('cap.fAssist')} <b>{pct(c.dist.pAssist)}</b></span>
@@ -91,11 +70,12 @@ export function Captain() {
                       <span className={`fact ${others < 40 ? 'good' : others > 120 ? 'bad' : ''}`}>{t('cap.othersCap')} <b>{fmt(Math.min(100, others / 2), 0)}%</b></span>
                     </>}
               </div>
-              {ps && <Reasons reasons={ps.reasons} max={5} />}
+              {ps && i < 3 && <Reasons reasons={ps.reasons.filter((r) => r.key !== 'fixture' && r.key !== 'start')} max={4} />}
             </article>
           );
         })}
       </div>
+      <Explain title={t('cap.howTitle')}><p>{t('cap.howRead')}</p><p>{t('cap.howCalc')}</p></Explain>
     </div>
   );
 }

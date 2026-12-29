@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { MiniShirt, Money, PageHeader, PName, Reasons, Seg, usePlayer } from '../components/ui';
+import { Explain, MiniShirt, Money, PageHeader, PName, Reasons, Seg, usePlayer } from '../components/ui';
 import { Pitch } from '../components/Pitch';
 import { IconArrowDown, IconArrowUp } from '../components/icons';
 import { squadGwValue } from '../engine/squad';
@@ -9,7 +9,6 @@ import type { WildcardKind, WildcardOption } from '../engine/wildcard';
 
 interface Result { budget: number; options: WildcardOption[] }
 
-const POS = ['', 'GKP', 'DEF', 'MID', 'FWD'];
 /** Reasons tied to this week's fixture: wrong for a later gameweek, so hidden there. */
 const WEEK_KEYS = new Set(['fixture', 'blank', 'double', 'cs']);
 
@@ -76,8 +75,8 @@ export function FreeHit() {
 
   return (
     <div>
-      <PageHeader title={t('fh.title')} back="#/more/chips" />
-      <div className="card"><p style={{ margin: 0, lineHeight: 1.8 }}>{t('fh.explain')}</p></div>
+      <PageHeader title={t('fh.title')} sub={t('fh.sub')} back="#/more/chips" backLabel={t('ch.title')} />
+      <Explain><p>{t('fh.explain')}</p></Explain>
 
       {!me ? <div className="card" style={{ marginTop: 12 }}><p style={{ margin: 0 }}>{t('tr.noSquad')}</p></div> : (
         <>
@@ -89,7 +88,7 @@ export function FreeHit() {
                   const v = fhChip?.values.find((x) => x.gw === g);
                   return (
                     <button key={g} className={`btn small ${g === target ? 'primary' : ''}`} onClick={() => { setGw(g); window.history.replaceState(null, '', `#/more/freehit?gw=${g}`); }}>
-                      {t('gwShort')}{g}{v ? <span className="tiny" style={{ marginInlineStart: 4, opacity: 0.8 }}>+{fmt(v.value, 0)}</span> : null}
+                      {t('gwShort')}{g}{v ? <span className="tiny" style={{ marginInlineStart: 4, opacity: 0.8 }}>&lrm;+{fmt(v.value, 0)}</span> : null}
                       {g === fhChip?.best?.gw ? ' ★' : ''}
                     </button>
                   );
@@ -168,7 +167,7 @@ export function FreeHit() {
                 {highlights.map((m) => (
                   <div key={m.id} className="card" style={{ padding: '10px 14px' }}>
                     <div className="row between">
-                      <div className="row" style={{ minWidth: 0 }}><MiniShirt id={m.id} /><div style={{ minWidth: 0 }}><div className="name"><PName id={m.id} withTeam /></div><div className="sub">{POS[m.pos]} · <Money v={players.get(m.id)?.cost ?? 0} /> · {t('fx.owned', { p: (players.get(m.id)?.sel ?? 0).toFixed(1) })}</div></div></div>
+                      <div className="row" style={{ minWidth: 0 }}><MiniShirt id={m.id} /><div style={{ minWidth: 0 }}><div className="name"><PName id={m.id} withTeam /></div><div className="sub">{t(`pos.${m.pos}`)} · <Money v={players.get(m.id)?.cost ?? 0} /> · {t('fx.owned', { p: (players.get(m.id)?.sel ?? 0).toFixed(1) })}</div></div></div>
                       <div style={{ textAlign: 'end' }}><div className="num accent-text" style={{ fontWeight: 700, fontSize: '1.15rem' }}>{fmt(xp(m.id))}</div><div className="tiny muted">{t('wc.ptsShort')}</div></div>
                     </div>
                     <div className="small muted" style={{ marginTop: 4 }}>{t('fh.fx', { gw: target ?? '', fx: fixtures(m.id) })}</div>

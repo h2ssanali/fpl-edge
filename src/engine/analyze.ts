@@ -3,6 +3,8 @@ import { buildContext, projectGw, type ModelContext } from './projection';
 import { buildSimSetup, simulate, summarize, squadSamples, FLAG_PLAYED, type SimResult, type SquadPick } from './montecarlo';
 import { bestXI, freeTransfers, latestPicks, sellingPrices, toMembers, type SquadMember } from './squad';
 import { optimizeTransfers, hitValue, planKey, type Plan } from './optimizer';
+import { planForPlayer, type TargetResult } from './target';
+import { planForGroup, type GroupResult } from './group';
 import { dreamTeam } from './dreamteam';
 import { buildWildcards } from './wildcard';
 import { defconTable, type DefconRow } from './defcon';
@@ -426,6 +428,23 @@ export class Analyzer {
     return { ...res, hit: hitValue(res.plans, this.myFT) };
   }
 
+  /** The best way to fit one wanted player into the squad (see target.ts). */
+  target(id: number, keep: number[] = [], horizon = 6): TargetResult {
+    return planForPlayer(this.wantInput(horizon), id, keep);
+  }
+
+  /** The best way to bring in up to three wanted players together (see group.ts). */
+  group(ids: number[], keep: number[] = [], horizon = 6): GroupResult {
+    return planForGroup(this.wantInput(horizon), ids, keep);
+  }
+
+  private wantInput(horizon: number) {
+    return {
+      squad: this.mySquad, bank: this.myBank, freeTransfers: this.myFT, players: this.data.players,
+      xpts: this.horizon.slice(0, horizon).map((g) => this.xpByGw.get(g)!),
+    };
+  }
+
   moveImpacts(plans: Plan[], dial: number): MoveImpact[] {
     const a = this.analysis;
     if (!a?.league || !a.me || a.league.myIdx < 0) return [];
@@ -474,14 +493,22 @@ export class Analyzer {
   }
 
   phase2(): Phase2 {
+    const steps = this.phase2Steps();
+    for (;;) { const s = steps.next(); if (s.done) return s.value; }
+  }
+
+  /** Phase 2 in slices: the worker pauses at each `yield` so it can answer the open screen. */
+  *phase2Steps(): Generator<void, Phase2> {
     const { data, raw } = this;
     const opt = this.optimize(6, 3);
+    yield;
     const seen = new Set<string>();
     const candidatePlans = [...(opt.plans[0] ?? []).slice(0, 10), ...(opt.plans[1] ?? []).slice(0, 5), ...(opt.plans[2] ?? []).slice(0, 3)]
       .filter((p) => { const k = planKey(p.moves); if (seen.has(k)) return false; seen.add(k); return true; });
     const dial = this.analysis?.league?.mode.dial ?? 0;
     const moveImpacts = this.moveImpacts(candidatePlans, dial);
     this.howToBeat(candidatePlans.slice(0, 12));
+    yield;
     let chips: ChipAdvice[] = [];
     if (this.me && this.mySquad.length) {
       const fixtureCounts = new Map<number, Map<number, number>>();
@@ -495,7 +522,9 @@ export class Analyzer {
         availability: chipAvailability(this.me, raw.core.chips, this.gw), quick: true,
       });
     }
+    yield;
     const backtest = this.me ? runBacktest(data, this.me, raw.perGw) : null;
+    yield;
     const journal = this.me ? decisionJournal(data, this.me) : [];
     const reportGw = [...data.live.keys()].filter((g) => this.me?.picks[g]).sort((a, b) => b - a)[0];
     const report = this.me && reportGw ? gameweekReport(data, this.me, reportGw, raw.top?.gw === reportGw ? raw.top : null) : null;

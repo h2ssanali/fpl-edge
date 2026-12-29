@@ -35,7 +35,7 @@ export function Dream() {
           <div className="kv" style={{ margin: '12px 0' }}>
             <div><div className="k">{t('dt.cost')}</div><div className="v"><Money v={res.cost} /></div></div>
             <div><div className="k">{t('dt.value')}</div><div className="v">{fmt(lineup.total + (lineup.captain ? score(lineup.captain.id) : 0))}</div></div>
-            <div><div className="k">{t('dt.gws')}</div><div className="v">{h}</div></div>
+            <div><div className="k">{t('wc.horizon')}</div><div className="v">{h}</div></div>
           </div>
           <Pitch xi={lineup.xi.map((m) => ({ id: m.id, label: fmt(score(m.id)), captain: m.id === lineup.captain?.id }))} bench={lineup.bench.map((m) => ({ id: m.id, label: fmt(score(m.id)) }))} />
         </>

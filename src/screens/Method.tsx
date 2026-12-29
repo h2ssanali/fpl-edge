@@ -20,13 +20,14 @@ function content(lang: 'ar' | 'en', gw: number, to: number, mae: string | null):
       '3) His share of his team’s goals and assists, from his expected goals and assists per 90 minutes.',
       '4) Clean-sheet chances from how many goals the opponent is expected to score.',
       '5) Bonus and defensive-contribution points from his record this season.',
+      'And we ask: is his form real, or was it one match? If most of his recent points came from a single game, we trust him less. A regular starter keeps his credit after one quiet week.',
       'Then we apply the official FPL scoring rules for his position.',
     ] },
     { title: 'Why 10,000 simulations?', body: [
       'We play the gameweek out 10,000 times on the computer. In each run every match gets a scoreline, and the goals and assists go to players according to their chances. So instead of one number you see the full picture: the median, the worst 10%, the best 10% and the chance of 10+ points.',
     ] },
     { title: 'Fixture colours', body: [
-      '“FPL” uses the official FPL difficulty numbers and colours (1 easiest → 5 hardest), exactly as on the FPL site.',
+      '“FPL rating” uses the official FPL difficulty numbers and colours (1 easiest → 5 hardest), exactly as on the FPL site.',
       '“Attack” and “Defence” are our own ratings from this season’s expected-goals numbers: Attack = how easy it is to score against that opponent (for forwards and midfielders), Defence = how easy it is to keep a clean sheet against them (for defenders and keepers). They come from match data, not guesswork.',
     ] },
     { title: 'Transfer advice', body: [
@@ -36,49 +37,52 @@ function content(lang: 'ar' | 'en', gw: number, to: number, mae: string | null):
       'In your mini-league we simulate the gameweek for all your rivals’ real squads at once, so we know exactly where you’d be if a player blanks or hauls.',
       'For the world rank we can’t see 11 million squads, so we estimate it from each player’s global ownership. That figure is a rough guide, not an exact number.',
     ] },
-    { title: 'Decision journal', body: [
+    { title: 'How right were we, and skill or luck?', body: [
       'We rerun the predictions as they were before each deadline, without knowing the result. A good decision means you chose what was best on the information available then. Luck is the gap between the points you actually scored and the points expected.',
+      '“How right were we?” uses the same replay: our prediction for your team in every gameweek next to what it scored, including the weeks we got wrong.',
     ] },
     { title: 'Is it guaranteed?', body: [
       `No — football is random. ${mae ? `Tested on this season, the average error per player is about ${mae} points per gameweek. ` : ''}Predictions get sharper as the season goes on. Use them as strong advice, and the final call is yours.`,
     ] },
   ];
   return [
-    { title: 'من أين البيانات؟', body: [
-      'كل البيانات من موقع الفانتزي الرسمي: نقاط كل لاعب ودقائقه وأهدافه وتمريراته، والأهداف والتمريرات المتوقعة (xG وxA)، وأخبار الإصابات، والأسعار، ونسب الامتلاك، وجدول المباريات.',
-      'بيانات اللاعبين والمباريات تتحدّث تلقائياً كل 6 ساعات، وكل ساعة في يوم الموعد النهائي. أما فريقك ودورياتك فتُقرأ من صفحتك العامة في الفانتزي عند إدخال رقم فريقك.',
+    { title: 'من وين البيانات؟', body: [
+      'كلها من موقع FPL الرسمي: نقاط كل لاعب ودقايقه وأهدافه، والإصابات، والأسعار، ومين عنده كل لاعب، وجدول المباريات.',
+      'بتتحدث لحالها كل 6 ساعات، وكل ساعة بيوم إغلاق الجولة. وفريقك ودورياتك بنقرأهم من صفحتك العامة على FPL لما تكتب رقم فريقك.',
     ] },
-    { title: 'أي جولة نقصد في التوقعات؟', body: [
-      `كل التوقعات للجولة القادمة التي لم يُغلق موعدها بعد، وهي الآن الجولة ${gw}. نصائح الانتقالات تحسب من الجولة ${gw} إلى الجولة ${to}، وكل بطاقة مكتوب عليها الجولة التي تقصدها.`,
+    { title: 'التوقعات لأي جولة؟', body: [
+      `للجولة الجاية اللي لسا ما سكّرت، وهي هسا الجولة ${gw}. ونصايح التبديلات بتحسب من الجولة ${gw} للجولة ${to}.`,
     ] },
-    { title: 'كيف نتوقع نقاط اللاعب؟', body: [
-      'لكل مباراة نجمع خمسة أشياء:',
-      '1) هل سيلعب؟ من بداياته ودقائقه في آخر المباريات، ونسبة «احتمال المشاركة» الرسمية، وأخبار الإصابات.',
-      '2) قوة الفريقين: نقيس لكل فريق قوته الهجومية والدفاعية من الأهداف المتوقعة التي صنعها واستقبلها في كل مباراة هذا الموسم (المباريات الأخيرة وزنها أكبر)، مع أفضلية اللعب على الأرض.',
-      '3) نصيب اللاعب من أهداف فريقه وتمريراته الحاسمة، من أهدافه وتمريراته المتوقعة لكل 90 دقيقة.',
-      '4) فرصة الشباك النظيفة، من عدد الأهداف المتوقع أن يسجلها الخصم.',
-      '5) البونص ونقاط المساهمة الدفاعية، من سجله هذا الموسم.',
-      'ثم نطبّق قواعد نقاط الفانتزي الرسمية حسب مركزه.',
+    { title: 'كيف بنتوقع نقاط اللاعب؟', body: [
+      'لكل مباراة بنجمع خمس شغلات:',
+      '1) رح يلعب؟ من دقايقه بآخر المباريات، ونسبة المشاركة الرسمية، وأخبار الإصابات.',
+      '2) مين أقوى؟ بنقيس هجوم ودفاع كل نادي من جودة الفرص اللي صنعها واللي انصنعت عليه (آخر المباريات بتأثر أكثر)، وبنحسب أفضلية الأرض.',
+      '3) حصته من أهداف فريقه: من جودة فرصه هو (اسمها xG للأهداف وxA للأسيست).',
+      '4) فرصة الشباك النظيفة: من كم هدف متوقع يسجّل الخصم.',
+      '5) البونص ونقاط الدفاع: من أرقامه هالموسم.',
+      'وبنسأل كمان: مستواه حقيقي ولا مباراة وحدة؟ إذا أغلب نقاطه من مباراة وحدة بنثق فيه أقل، والأساسي الثابت ما بيخسر ثقتنا من جولة هادية.',
+      'وبالآخر بنطبّق قوانين نقاط FPL حسب مركزه.',
     ] },
-    { title: 'لماذا 10,000 محاكاة؟', body: [
-      'نلعب الجولة على الكمبيوتر 10,000 مرة. في كل مرة تأخذ كل مباراة نتيجة، وتُوزَّع الأهداف والتمريرات على اللاعبين حسب فرصهم. لذلك بدل رقم واحد ترى الصورة كاملة: النقاط المتوقعة، وأسوأ 10٪ من الحالات، وأفضل 10٪، واحتمال +10 نقاط.',
+    { title: 'ليش بنلعب الجولة 10,000 مرة؟', body: [
+      'الكمبيوتر بيلعب الجولة 10,000 مرة، وكل مرة بتطلع نتائج مختلفة حسب فرص الأندية واللاعبين. هيك ما بنعطيك رقم واحد بس: بتشوف كم بيجيب اللاعب عادةً، وكم لو جولته سيئة، وكم لو انفجر.',
     ] },
-    { title: 'ألوان جدول الصعوبة', body: [
-      '«الفانتزي» هي أرقام الصعوبة الرسمية وألوانها (1 الأسهل ← 5 الأصعب)، كما تظهر في موقع الفانتزي بالضبط.',
-      '«هجوم» و«دفاع» تقييمنا الخاص من أرقام الأهداف المتوقعة لهذا الموسم: «هجوم» تعني كم يسهل التسجيل على هذا الخصم (لاختيار المهاجمين ولاعبي الوسط)، و«دفاع» كم يسهل الحفاظ على شباك نظيفة أمامه (للمدافعين والحراس). ليست تخميناً، بل مبنية على أرقام المباريات.',
+    { title: 'ألوان جدول المباريات', body: [
+      '«رقم FPL» هو رقم الصعوبة الرسمي ولونه (1 الأسهل، 5 الأصعب).',
+      '«هجوم» و«دفاع» تقييمنا إحنا من أرقام هالموسم: «هجوم» يعني قديش سهل تسجّل على هالخصم، و«دفاع» يعني قديش سهل ما يسجّل عليك.',
     ] },
-    { title: 'نصائح الانتقالات', body: [
-      'نجرّب كل انتقال ممكن ضمن رصيدك وقاعدة 3 لاعبين من النادي نفسه. لكل انتقال نختار أفضل تشكيلة أساسية وكابتن في كل جولة من الجولات الست القادمة، ونرشّح الانتقالات التي تزيد نقاطك المتوقعة أكثر. الانتقال الإضافي يكلفك 4 نقاط، فنخبرك إن كان يستحق.',
+    { title: 'نصايح التبديلات', body: [
+      'بنجرّب كل تبديل ممكن بالمبلغ اللي معك (وبحد أقصى 3 لاعبين من نفس النادي). لكل تبديل بنشوف أحسن تشكيلة وكابتن بكل جولة من الـ6 الجاية، وبنختار اللي بيزيد نقاطك أكثر. التبديل الزيادة بيكلّفك 4 نقاط، فبنقلك إذا بيستاهل.',
     ] },
-    { title: 'الدوري المصغّر و«ماذا لو»', body: [
-      'داخل دوريك نحاكي الجولة لكل خصومك بتشكيلاتهم الحقيقية في الوقت نفسه، فنعرف بالضبط أين ستكون إن أخفق لاعب أو تألق.',
-      'في الترتيب العالمي لا نملك تشكيلات 11 مليون مدير، فنقدّر الترتيب من نسبة امتلاك كل لاعب في العالم. هذا الرقم تقدير تقريبي وليس دقيقاً.',
+    { title: 'دوريك و«شو بصير لو؟»', body: [
+      'بدوريك بنلعب الجولة بالتشكيلات الحقيقية لكل خصومك مع بعض، فبنعرف وين بتصير لو لاعب خيّب أو انفجر.',
+      'بالعالم ما بنقدر نشوف تشكيلات 11 مليون مدرب، فبنقدّر ترتيبك من كم واحد عنده كل لاعب. يعني رقم تقريبي.',
     ] },
-    { title: 'سجل القرارات', body: [
-      'نعيد التوقعات كما كانت قبل كل موعد نهائي، دون معرفة النتيجة. «القرار الجيد» يعني أنك اخترت الأفضل حسب المعلومات المتوفرة وقتها. و«الحظ» هو الفرق بين نقاطك الفعلية والنقاط المتوقعة.',
+    { title: '«كم صدقنا؟» و«شطارة ولا حظ؟»', body: [
+      'بنرجع لكل جولة خلصت وبنعيد التوقع بس بالمعلومات اللي كانت قبلها، وبعدين بنقارنه باللي صار. بـ«كم صدقنا؟» بتشوف توقعنا ونقاطك جنب بعض، حتى الجولات اللي غلطنا فيها.',
+      'وبـ«شطارة ولا حظ؟» القرار المنيح يعني اخترت الأحسن حسب المعلومات وقتها، والحظ هو الفرق بين نقاطك والمتوقع.',
     ] },
-    { title: 'هل هي مضمونة؟', body: [
-      `لا، فكرة القدم فيها عشوائية. ${mae ? `في اختبارنا على هذا الموسم، متوسط الخطأ لكل لاعب نحو ${mae} نقطة في الجولة. ` : ''}التوقعات تتحسن مع تقدّم الموسم. اعتبرها نصيحة قوية، والقرار الأخير لك.`,
+    { title: 'يعني مضمونة؟', body: [
+      `لا، كرة القدم فيها مفاجآت. ${mae ? `هالموسم بنغلط بالمعدل ${mae} نقطة بتوقع اللاعب الواحد بالجولة. ` : ''}خذها نصيحة قوية، والقرار إلك.`,
     ] },
   ];
 }

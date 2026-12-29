@@ -80,12 +80,14 @@ export function Gauge({ value, label, color = 'var(--accent)', display }: { valu
   useEffect(() => { const id = requestAnimationFrame(() => setOffset(c * (1 - v))); return () => cancelAnimationFrame(id); }, [v, c]);
   return (
     <div className="gauge">
+      <div style={{ position: 'relative' }}>
       <svg viewBox="0 0 200 112" aria-hidden>
         <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--surface-2)" strokeWidth="14" strokeLinecap="round" />
         <path className="arc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke={color} strokeWidth="14" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={offset} />
       </svg>
       <div className="g-val">
         <div className="mid-num">{display ?? <CountUp value={v * 100} suffix="%" />}</div>
+      </div>
       </div>
       {label && <div className="tiny muted g-label">{label}</div>}
     </div>

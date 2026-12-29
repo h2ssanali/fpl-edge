@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { PageHeader, usePlayer } from '../components/ui';
+import { Explain, PageHeader, usePlayer } from '../components/ui';
 
 const color = (i: number) => (i >= 65 ? 'var(--bad)' : i < 35 ? 'var(--good)' : 'var(--warn)');
 
@@ -32,14 +32,11 @@ export function Chaos() {
   const now = a.chaos[0];
   return (
     <div>
-      <PageHeader title={t('cx.title')} back="#/more" />
-      <div className="card">
-        <p style={{ margin: 0, lineHeight: 1.8 }}>{t('cx.what')}</p>
-      </div>
+      <PageHeader title={t('cx.title')} sub={t('cx.sub')} back="#/more" />
 
       {now && (
         <>
-          <section className="card glass" style={{ marginTop: 12 }}>
+          <section className="card glass">
             <div className="row between" style={{ alignItems: 'baseline' }}>
               <div className="card-label">{t('gw')} {now.gw}</div>
               <span className="pill" style={{ background: color(now.index), color: '#0b0f14' }}>{t(`cx.${now.label}`)}</span>
@@ -54,6 +51,8 @@ export function Chaos() {
               <div style={{ fontWeight: 700, lineHeight: 1.7 }}>{t(`cx.${now.advice}`)}</div>
             </div>
           </section>
+
+          <Explain title={t('cx.whatTitle')}><p>{t('cx.what')}</p></Explain>
 
           <h2 className="section-title">{t('cx.whyTitle', { gw: now.gw })}</h2>
           <div className="stack">

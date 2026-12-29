@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { Empty, MiniShirt, PageHeader, PName, Seg, usePlayer } from '../components/ui';
+import { Empty, Explain, MiniShirt, PageHeader, PName, Seg, usePlayer } from '../components/ui';
 import { Bar, CountUp, Gauge } from '../components/viz';
 import { IconArrowDown, IconArrowUp } from '../components/icons';
 import type { MoveImpact, RivalView } from '../engine/analyze';
 import { LeaguesList, RankCard } from '../components/MyRank';
+import { WhatIf } from '../components/WhatIf';
 
 type Tab = 'standings' | 'dial' | 'rivals' | 'eo';
 
 export function League() {
   const { t } = useI18n();
   const { analysis: a, rivalsLoading } = useStore();
-  const [tab, setTab] = useState<Tab>('standings');
+  const [tab, setTab] = useState<Tab>(() => (/[?&]tab=eo/.test(window.location.hash) ? 'eo' : 'standings'));
+  // Opened from a "what if?" link: go straight to it, past the rank and league list.
+  useEffect(() => { if (/[?&]tab=eo/.test(window.location.hash)) document.getElementById('analysis')?.scrollIntoView({ block: 'start' }); }, []);
   const lg = a?.league;
   return (
     <div>
@@ -20,11 +23,11 @@ export function League() {
       <RankCard link={false} />
       <h2 className="section-title">{t('rank.myLeagues')}</h2>
       <LeaguesList />
-      <h2 className="section-title">{lg ? t('lg.analysisOf', { name: lg.name }) : t('lg.title')}</h2>
+      <h2 className="section-title" id="analysis" style={{ scrollMarginTop: 70 }}>{lg ? t('lg.analysisOf', { name: lg.name }) : t('rank.private')}</h2>
       {!a || !lg ? (
         rivalsLoading ? (
           <div className="card"><div className="skeleton" style={{ height: 90, marginBottom: 10 }} /><div className="small">{t('team.rivalsLoading', rivalsLoading)}</div><div className="tiny muted">{t('team.liteNote')}</div></div>
-        ) : <Empty>{t('team.noLeague')}</Empty>
+        ) : <><Empty>{t('team.noLeague')}</Empty><WhatIf /></>
       ) : (
         <>
           {lg.demo && <p className="small muted" style={{ marginTop: -4 }}>{t('lg.demoNote')}</p>}
@@ -55,17 +58,17 @@ function Standings() {
         <div className="grid-2">
           <div className="card glass"><Gauge value={lg.pWin} label={t('lg.pWin')} /></div>
           <div className="card">
-            <div className="card-label">{t('lg.expRank')}</div>
+            <div className="card-label">{t('lg.myRank')}</div>
             <div className="big-num"><CountUp value={me.expRank} decimals={1} /></div>
             <div className="tiny muted">{t('lg.pLead')}: <span className="num">{pct(me.pLead)}</span></div>
-            <div className="tiny muted">{t('home.squad')}: <span className="num">{fmt(me.gwMean, 0)} ± {fmt(me.gwSd, 0)}</span></div>
+            <div className="tiny muted">{t('home.squad')}: <span className="num" style={{ whiteSpace: 'nowrap' }}>{fmt(me.gwMean, 0)} ± {fmt(me.gwSd, 0)}</span></div>
           </div>
         </div>
       )}
       <div className="card" style={{ padding: '6px 12px' }}>
         <div className="table-scroll">
           <table className="data">
-            <thead><tr><th>#</th><th>{t('lg.title')}</th><th>{t('lg.total')}</th><th>{t('lg.pWin')}</th><th>{t('lg.expRank')}</th></tr></thead>
+            <thead><tr><th>#</th><th>{t('lg.title')}</th><th>{t('lg.total')}</th><th>{t('lg.pWinShort')}</th><th>{t('lg.expRankShort')}</th></tr></thead>
             <tbody>
               {[...lg.standings].sort((x, y) => x.rank - y.rank).map((s) => (
                 <tr key={s.entry} className={s.isMe ? 'me' : ''}>
@@ -142,7 +145,7 @@ function RiskDial() {
               <div className="grow"><MoveLine moves={m.moves} /><div className="tiny muted">{t('tr.gain')} {fmt(m.gain)}{m.hitCost ? ` · −${m.hitCost}` : ''}</div></div>
               <div style={{ textAlign: 'end' }}>
                 <div className="num small muted">{pct(m.pWinBefore, 1)} → <b className={m.delta >= 0 ? 'good' : 'bad'}>{pct(m.pWinAfter, 1)}</b></div>
-                <div className={`num tiny ${m.delta >= 0 ? 'good' : 'bad'}`}>{m.delta >= 0 ? '+' : ''}{fmt(m.delta * 100, 1)}%</div>
+                <div className={`num tiny ${m.delta >= 0 ? 'good' : 'bad'}`}>{m.delta >= 0 ? '\u200E+' : '\u200E'}{fmt(m.delta * 100, 1)}%</div>
               </div>
             </div>
           ))}
@@ -161,24 +164,13 @@ function RivalCard({ r }: { r: RivalView }) {
       <div className="row between">
         <div style={{ minWidth: 0 }}>
           <div className="name"><span className="num faint">{r.rank}.</span> <bdi dir="ltr">{r.name}</bdi></div>
-          <div className="sub"><bdi dir="ltr">{r.player}</bdi> · <span className="num">{r.total}</span> ({r.gap >= 0 ? '+' : ''}<span className="num">{r.gap}</span>)</div>
+          <div className="sub"><bdi dir="ltr">{r.player}</bdi> · <span className="num">{r.total}</span> ({r.gap >= 0 ? '\u200E+' : '\u200E'}<span className="num">{r.gap}</span>)</div>
         </div>
         <div style={{ textAlign: 'end' }}>
           <div className={`mid-num ${r.pBeat >= 0.5 ? 'good' : 'bad'}`}>{pct(r.pBeat)}</div>
           <div className="tiny muted">{t('lg.beat')}</div>
         </div>
       </div>
-      {d && (
-        <div className="row wrap" style={{ gap: 6, marginTop: 10 }}>
-          <span className="pill">{t('lg.captaincy')}: {t(`lg.style.${d.captainStyle}`)}</span>
-          <span className={`pill ${d.hitRate > 0.2 ? 'warn' : ''}`}>{t('lg.hits')}: <span className="num">{d.hitPoints}</span></span>
-          <span className={`pill ${d.chaser ? 'warn' : ''}`}>{d.chaser ? t('lg.chaser') : t('lg.notChaser')} <span className="num">({pct(d.chaserRate)})</span></span>
-          <span className="pill">{t('lg.bank')}: <span className="num">£{fmt(d.avgBank)}m</span></span>
-          <span className="pill"><span className="num">{fmt(d.transfersPerGw)}</span> {t('lg.perGw')}</span>
-          <span className="pill">{t('lg.capHit')}: <span className="num">{pct(d.captainHitRate)}</span></span>
-          <span className="pill">{t('lg.chipsLeft')}: {d.chipsLeft.length ? d.chipsLeft.map((c) => t(`ch.${c}`)).join('، ') : '—'}</span>
-        </div>
-      )}
       {r.prediction && (
         <div className="grid-2" style={{ marginTop: 12 }}>
           <div>
@@ -201,10 +193,23 @@ function RivalCard({ r }: { r: RivalView }) {
           {r.howToBeat.slice(0, 2).map((h, i) => (
             <div key={i} className="row between" style={{ marginTop: 6 }}>
               <MoveLine moves={h.moves} />
-              <span className={`num small ${h.delta >= 0 ? 'good' : 'bad'}`}>{pct(h.pBeat)} ({h.delta >= 0 ? '+' : ''}{fmt(h.delta * 100, 1)})</span>
+              <span className={`small ${h.delta >= 0 ? 'good' : 'bad'}`} style={{ textAlign: 'end' }}>{t('lg.beatAfter', { p: pct(h.pBeat) })}</span>
             </div>
           ))}
         </>
+      )}
+      {d && (
+        <Explain title={t('lg.howPlays')}>
+          <div className="row wrap" style={{ gap: 6 }}>
+            <span className="pill">{t('lg.captaincy')}: {t(`lg.style.${d.captainStyle}`)}</span>
+            <span className={`pill ${d.hitRate > 0.2 ? 'warn' : ''}`}>{t('lg.hits')}: <span className="num">{d.hitPoints}</span></span>
+            <span className={`pill ${d.chaser ? 'warn' : ''}`}>{d.chaser ? t('lg.chaser') : t('lg.notChaser')} <span className="num">({pct(d.chaserRate)})</span></span>
+            <span className="pill">{t('lg.bank')}: <span className="num">£{fmt(d.avgBank)}m</span></span>
+            <span className="pill"><span className="num">{fmt(d.transfersPerGw)}</span> {t('lg.perGw')}</span>
+            <span className="pill">{t('lg.capHit')}: <span className="num">{pct(d.captainHitRate)}</span></span>
+            <span className="pill">{t('lg.chipsLeft')}: {d.chipsLeft.length ? d.chipsLeft.map((c) => t(`ch.${c}`)).join('، ') : '—'}</span>
+          </div>
+        </Explain>
       )}
     </article>
   );
@@ -218,50 +223,24 @@ function Rivals() {
 }
 
 function EoWhatIf() {
-  const { t, fmt, pct } = useI18n();
-  const { analysis: a, request } = useStore();
+  const { t, fmt } = useI18n();
+  const { analysis: a } = useStore();
   const lg = a!.league!;
   const mine = new Set(a!.me?.squad.map((s) => s.id) ?? []);
   const eoList = useMemo(() => Object.entries(lg.eo).map(([id, eo]) => ({ id: Number(id), eo })).sort((x, y) => y.eo - x.eo).slice(0, 20), [lg.eo]);
-  const firstSwing = Object.keys(lg.swings).map(Number).sort((x, y) => (lg.eo[y] ?? 0) - (lg.eo[x] ?? 0))[0];
-  const [sel, setSel] = useState<number | null>(firstSwing ?? null);
-  const [extra, setExtra] = useState<Record<number, (typeof lg.swings)[number]>>({});
-  const swing = sel != null ? lg.swings[sel] ?? extra[sel] : null;
-  useEffect(() => {
-    if (sel == null || lg.swings[sel] || extra[sel]) return;
-    request<(typeof lg.swings)[number] | null>('swing', { playerId: sel }).then((s) => s && setExtra((e) => ({ ...e, [sel]: s })));
-  }, [sel, lg.swings, extra, request]);
-  const ord = (r: number | null) => (r == null ? '—' : fmt(r, 1));
-  const pName = usePlayer().name;
+  const [sel, setSel] = useState<number | null>(null);
+  const pick = (id: number) => { setSel(id); document.getElementById('analysis')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   return (
     <div className="stack">
-      <div className="card glass">
-        <div className="card-label">{t('lg.whatIf')}</div>
-        <p className="small muted" style={{ marginTop: 2 }}>{t('lg.whatIfSub')}</p>
-        {sel != null && swing && (
-          <div className="stack" style={{ gap: 8 }}>
-            <div className="row"><MiniShirt id={sel} /><b><PName id={sel} /></b><span className="pill">{t('cap.leagueEo')} <span className="num">{fmt(lg.eo[sel] ?? 0, 0)}%</span></span></div>
-            <div className="grid-2">
-              <div className="card" style={{ padding: 12 }}>
-                <div className="tiny muted">{t('pBlank')} · <span className="num">{pct(swing.pBlank)}</span></div>
-                <div className="small">{t('lg.ifBlank', { name: pName(sel), rank: ord(swing.blankRank) })}</div>
-                <div className="mid-num">{ord(swing.blankRank)}</div>
-              </div>
-              <div className="card" style={{ padding: 12 }}>
-                <div className="tiny muted">{t('p10plus')} · <span className="num">{pct(swing.pHaul)}</span></div>
-                <div className="small">{t('lg.ifHaul', { name: pName(sel), rank: ord(swing.haulRank) })}</div>
-                <div className="mid-num">{ord(swing.haulRank)}</div>
-              </div>
-            </div>
-            <div className="tiny faint">{t('lg.expRank')}: <span className="num">{ord(swing.baseRank)}</span></div>
-          </div>
-        )}
+      <WhatIf picked={sel} onPick={setSel} />
+      <div>
+        <h2 className="section-title">{t('lg.eoTable')}</h2>
+        <p className="small muted" style={{ marginTop: -4 }}>{t('lg.eoSub')}</p>
       </div>
-      <h2 className="section-title">{t('lg.eoTable')}</h2>
       <div className="card" style={{ padding: '4px 12px' }}>
         <div className="list">
           {eoList.map(({ id, eo }) => (
-            <button key={id} className="list-row" onClick={() => setSel(id)} style={{ background: id === sel ? 'var(--accent-soft)' : 'none', border: 0, borderBottom: '1px solid var(--border)', width: '100%', textAlign: 'start', cursor: 'pointer', color: 'inherit' }}>
+            <button key={id} className="list-row" onClick={() => pick(id)} style={{ background: id === sel ? 'var(--accent-soft)' : 'none', border: 0, borderBottom: '1px solid var(--border)', width: '100%', textAlign: 'start', cursor: 'pointer', color: 'inherit' }}>
               <MiniShirt id={id} />
               <div className="grow"><div className="name"><PName id={id} withTeam /></div><Bar value={Math.min(1, eo / 200)} /></div>
               <span className={`pill ${mine.has(id) ? 'good' : 'bad'}`}>{mine.has(id) ? t('lg.own') : t('lg.notOwn')}</span>

@@ -3,18 +3,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildModelData, parseLive } from './data';
 import { expectedFloorDiv, normCdf, normInv, poissonPmf, rng, poisson, shrink } from './math';
-import { availability } from './players';
+import { availability, layoffWeeks } from './players';
 import { buildContext, matchOdds, minutesStates, projectFixture, projectGw } from './projection';
 import { buildTeamModel, fixtureLambdas } from './teams';
 import { buildSimSetup, playerDistribution, simulate, squadSamples, summarize } from './montecarlo';
 import { bestXI, freeTransfers, sellingPrices, validSquad } from './squad';
 import { optimizeTransfers } from './optimizer';
 import { dreamTeam } from './dreamteam';
+import { planForPlayer } from './target';
+import { planForGroup } from './group';
+import { runPlan } from './planner';
+import { readEvidence } from './evidence';
 import { effectiveOwnership, headToHead } from './league';
 import { winProbability, suggestMode } from './strategy';
 import { chipAvailability } from './chips';
 import { priceSignals } from './insights';
-import type { Core, Fixture, LiveFile, ManagerFile, Player, Pos, Scoring } from './types';
+import type { Core, Fixture, LiveFile, LiveRow, ManagerFile, Player, Pos, Scoring } from './types';
 
 // ---------- synthetic world ----------
 const SCORING: Scoring = {
@@ -413,5 +417,132 @@ describe('hit calculator', () => {
     const broke = hitPlan({ squad, bank: 0, ft: 1, moves: [[12, 99]], players, xp, gws: 3 });
     expect(broke.problems).toContain('budget');
     expect(broke.cost).toBe(0);
+  });
+});
+
+describe('evidence: form or one match?', () => {
+  const row = (pts: number, extra: Partial<LiveRow> = {}): LiveRow => ({ id: 1, mins: 90, g: 0, a: 0, cs: 0, gc: 0, og: 0, ps: 0, pm: 0, yc: 0, rc: 0, saves: 0, bonus: 0, bps: 0, xg: 0.2, xa: 0.1, xgc: 0, dc: 0, starts: 1, pts, fixtures: [], ...extra });
+
+  it('spots a single big match', () => {
+    const e = readEvidence([row(15, { g: 2, a: 1 }), row(2), row(2), row(1), row(2), row(2)]);
+    expect(e.tag).toBe('oneMatch');
+    expect(e.oneMatch).toBe(1);
+  });
+  it('trusts returns spread over several matches', () => {
+    const e = readEvidence([row(6, { g: 1, xg: 0.6 }), row(2), row(7, { g: 1, xg: 0.7 }), row(5, { a: 1, xa: 0.5 }), row(2), row(6, { g: 1, xg: 0.5 })]);
+    expect(e.tag).toBe('steady');
+    expect(e.oneMatch).toBe(0);
+  });
+  it('flags a goal in very few minutes, and stays quiet early in the season', () => {
+    expect(readEvidence([row(6, { mins: 20, g: 1 }), undefined, undefined, row(1, { mins: 10 }), undefined, undefined]).tag).toBe('fewMinutes');
+    expect(readEvidence([row(15, { g: 3 })]).tag).toBe('none');
+  });
+
+  it('projects an all-in-one-match scorer below an equal player who spreads it out', () => {
+    const { data } = world(6);
+    // Two identical midfielders on the same team with the same totals.
+    const [spread, burst] = [9, 10];
+    for (let gw = 1; gw <= 6; gw++) {
+      const rows = data.live.get(gw)!;
+      rows.set(spread, { ...rows.get(spread)!, xg: 0.3, g: gw % 2, pts: gw % 2 ? 7 : 3 });
+      rows.set(burst, { ...rows.get(burst)!, xg: 0.3, g: gw === 6 ? 3 : 0, pts: gw === 6 ? 20 : 2 });
+    }
+    const proj = projectGw(buildContext(data, 7), 7);
+    expect(proj.get(burst)!.xPts).toBeLessThan(proj.get(spread)!.xPts);
+  });
+});
+
+describe('planForPlayer: "I want this player"', () => {
+  const setup = (bank = 0, ft = 1) => {
+    const { data, players } = world(6);
+    // The test world has only four clubs, so the club limit is 4 here (club 2 is already full).
+    const squad = [1, 31, 3, 4, 18, 33, 48, 9, 24, 25, 39, 54, 29, 44, 59].map((id) => {
+      const p = players.find((x) => x.id === id)!;
+      return { id, pos: p.pos, team: p.team, cost: p.cost, sell: p.cost };
+    });
+    const ctx = buildContext(data, 7);
+    const xpts = [7, 8, 9].map((g) => new Map([...projectGw(ctx, g)].map(([id, p]) => [id, p.xPts])));
+    return { squad, bank, freeTransfers: ft, players: data.players, xpts, teamLimit: 4 };
+  };
+  const legal = (input: ReturnType<typeof setup>, moves: { out: number; in: number }[]) => {
+    const ids = input.squad.map((m) => moves.find((x) => x.out === m.id)?.in ?? m.id);
+    const ps = ids.map((id) => input.players.get(id)!);
+    const bank = input.bank + input.squad.reduce((s, m) => s + m.sell, 0) - ps.reduce((s, p) => s + p.cost, 0);
+    return bank >= 0 && new Set(ids).size === 15 && validSquad(ps.map((p) => ({ pos: p.pos, team: p.team })), 4);
+  };
+
+  it('every plan is legal and includes him', () => {
+    const input = setup(60, 2);
+    const r = planForPlayer(input, 28); // club 2's star forward, far dearer than any forward owned
+    expect(r.options.length).toBeGreaterThan(0);
+    for (const o of r.options) {
+      expect(o.plan.moves.some((m) => m.in === 28)).toBe(true);
+      expect(legal(input, o.plan.moves)).toBe(true);
+    }
+  });
+  it('says how much money is missing when he cannot be reached', () => {
+    const r = planForPlayer(setup(0, 1), 28);
+    expect(r.status).toBe('impossible');
+    expect(r.shortfall).toBeGreaterThan(0);
+  });
+  it('swaps directly when there is money, and never sells a protected player', () => {
+    const input = setup(100, 1);
+    const free = planForPlayer(input, 28);
+    expect(free.status).toBe('ok');
+    const sold = free.options[0].plan.moves.find((m) => m.in === 28)!.out;
+    const kept = planForPlayer(input, 28, [sold]);
+    expect(kept.options.flatMap((o) => o.plan.moves).some((m) => m.out === sold)).toBe(false);
+  });
+  it('several at once: every plan is legal week by week, with the hits the planner counts', () => {
+    const wanted = [28, 13];
+    for (const [bank, ft] of [[80, 1], [100, 2], [150, 3]]) {
+      const input = setup(bank, ft);
+      const r = planForGroup(input, wanted);
+      expect(r.status).toBe('ok');
+      for (const o of r.options) {
+        expect([...o.now, ...o.next].map((m) => m.in)).toEqual(expect.arrayContaining(wanted));
+        const weeks = runPlan({
+          startSquad: input.squad, bank, freeTransfers: ft, gws: [7, 8, 9], players: input.players, teamLimit: 4,
+          xp: (id, i) => input.xpts[i].get(id) ?? 0, transfers: [...o.now.map((m) => ({ gw: 7, ...m })), ...o.next.map((m) => ({ gw: 8, ...m }))],
+        });
+        expect(weeks.every((w) => w.valid)).toBe(true);
+        expect(weeks.reduce((s, w) => s + w.hits, 0)).toBe(o.hitCost);
+        expect(weeks[1].bank).toBe(o.bankAfter);
+      }
+      expect(Math.max(...r.options.map((o) => o.net))).toBeLessThanOrEqual(r.options[0].net + 0.3 + 2);
+    }
+  });
+  it('several at once: says who to leave when they do not all fit', () => {
+    const r = planForGroup(setup(60, 2), [28, 58, 43]);
+    expect(r.status).toBe('partial');
+    expect([...r.wanted, ...r.left].sort()).toEqual([28, 43, 58]);
+    expect(r.options.length).toBeGreaterThan(0);
+  });
+  it('several at once: never sells a protected player and skips one you own', () => {
+    const input = setup(150, 2);
+    const keep = input.squad.filter((m) => m.pos === 4).slice(0, 2).map((m) => m.id);
+    const r = planForGroup(input, [28, 53, 29], keep);
+    expect(r.left).toEqual([29]);
+    expect(r.options.length).toBeGreaterThan(0);
+    expect(r.options.flatMap((o) => [...o.now, ...o.next]).some((m) => keep.includes(m.out))).toBe(false);
+  });
+  it('recognises owned and unavailable players', () => {
+    const input = setup(100, 1);
+    expect(planForPlayer(input, 29).status).toBe('owned');
+    input.players.set(28, { ...input.players.get(28)!, status: 'u' });
+    expect(planForPlayer(input, 28).status).toBe('unavailable');
+  });
+});
+
+describe('layoffWeeks: injured or dropped?', () => {
+  it('ignores the weeks a regular missed before coming back', () => {
+    expect([...layoffWeeks([65, 0, 0, 0, 90, 90, 90], [1, 0, 0, 0, 1, 1, 1], false)]).toEqual([1, 2, 3]);
+  });
+  it('counts blanks for a player who simply lost his place, unless he is flagged', () => {
+    expect(layoffWeeks([0, 0, 0, 90, 90, 90], [0, 0, 0, 1, 1, 1], false).size).toBe(0);
+    expect(layoffWeeks([0, 0, 0, 90, 90, 90], [0, 0, 0, 1, 1, 1], true).size).toBe(3);
+  });
+  it('never excuses a squad player', () => {
+    expect(layoffWeeks([20, 0, 0, 0, 0, 15], [0, 0, 0, 0, 0, 0], true).size).toBe(0);
   });
 });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { MiniShirt, Money, PageHeader, PName, Seg, usePlayer } from '../components/ui';
+import { Explain, MiniShirt, Money, PageHeader, PName, Seg, usePlayer } from '../components/ui';
 import type { DefconRow } from '../engine/defcon';
 
 type Sort = 'next' | 'season' | 'value';
@@ -23,10 +23,10 @@ export function Defcon() {
   return (
     <div>
       <PageHeader title={t('dc.title')} sub={t('dc.sub')} back="#/more" />
-      <div className="card"><p style={{ margin: 0, lineHeight: 1.8 }}>{t('dc.explain')}</p></div>
+      <Explain title={t('dc.whatTitle')}><p>{t('dc.explain')}</p></Explain>
 
       <div style={{ marginTop: 12 }}>
-        <Seg full value={pos} onChange={setPos} options={[{ value: 2, label: t('dc.def') }, { value: 3, label: t('dc.mid') }, { value: 4, label: t('dc.fwd') }]} />
+        <Seg full value={pos} onChange={setPos} options={[{ value: 2, label: t('pos.s.2') }, { value: 3, label: t('pos.s.3') }, { value: 4, label: t('pos.s.4') }]} />
       </div>
       <div style={{ marginTop: 8 }}>
         <Seg full value={sort} onChange={setSort} options={[{ value: 'next', label: t('dc.sortNext') }, { value: 'season', label: t('dc.sortSeason') }, { value: 'value', label: t('dc.sortValue') }]} />

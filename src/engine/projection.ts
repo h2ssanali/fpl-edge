@@ -127,6 +127,12 @@ function explain(ctx: ModelContext, id: number, fps: FixtureProjection[], avail:
     const opp = ctx.data.teams.get(f.opp)?.short ?? '?';
     reasons.push({ key: 'fixture', params: { opp, venue: f.home ? 'H' : 'A', fdr: f.fdr }, tone: f.fdr <= 2 ? 'good' : f.fdr >= 4 ? 'bad' : 'neutral' });
   }
+  // The careful manager's question: is his form real, or was it one match?
+  const ev = prof.evidence;
+  if (ev.tag !== 'none') {
+    const tone = ev.tag === 'steady' || ev.tag === 'due' ? 'good' : ev.tag === 'hot' ? 'neutral' : 'bad';
+    reasons.push({ key: `ev.${ev.tag}`, params: { best: Math.max(0, ...ev.points), total: ev.points.reduce((s, x) => s + x, 0), n: ev.points.length, mins: ev.minutes, good: ev.points.filter((x) => x >= 5).length }, tone });
+  }
   if (p.pos >= 3 || prof.xg90 > 0.15) reasons.push({ key: 'xg90', params: { v: prof.xg90.toFixed(2) }, tone: prof.xg90 > 0.45 ? 'good' : 'neutral' });
   if (prof.xa90 > 0.12) reasons.push({ key: 'xa90', params: { v: prof.xa90.toFixed(2) }, tone: prof.xa90 > 0.25 ? 'good' : 'neutral' });
   const pStart = avail * prof.startRate;

@@ -38,7 +38,7 @@ function Row({ s, at }: { s: PriceSignal; at: Date }) {
       <MiniShirt id={s.id} />
       <div className="grow">
         <div className="name"><PName id={s.id} withTeam /> {s.tonight && <span className={`pill ${rise ? 'good' : 'bad'}`}>{t('pr.tonightAt', { time: time(at) })}</span>}</div>
-        <div className="sub">{p && <Money v={p.cost} />} · {t('pr.net')}: <span className="num">{s.netTransfers > 0 ? '+' : ''}{s.netTransfers.toLocaleString('en')}</span></div>
+        <div className="sub">{p && <Money v={p.cost} />} · {t('pr.net')}: <span className="num">{s.netTransfers > 0 ? '\u200E+' : '\u200E'}{s.netTransfers.toLocaleString('en')}</span></div>
         <Bar value={Math.min(1, Math.abs(s.progress) / 100)} color={rise ? 'var(--good)' : 'var(--bad)'} />
       </div>
       <div style={{ textAlign: 'end' }}>
@@ -68,8 +68,8 @@ export function Prices() {
       <PageHeader title={t('pr.title')} sub={t('pr.sub')} back="#/more" />
       <div className="card accent" style={{ marginBottom: 12 }}>
         <div className="card-label">{t('pr.nextChange')}</div>
-        <div className="row between" style={{ alignItems: 'baseline' }}>
-          <div className="mid-num accent-text">{day} · {time(at)}</div>
+        <div className="row between wrap" style={{ alignItems: 'baseline', gap: '2px 12px' }}>
+          <div className="mid-num accent-text" style={{ whiteSpace: 'nowrap' }}>{day} · {time(at)}</div>
           <div className="small muted">{t('pr.inTime', { h: Math.floor(mins / 60), m: mins % 60 })}</div>
         </div>
         <div className="tiny muted" style={{ marginTop: 4 }}>{t('pr.timeNote')}</div>
