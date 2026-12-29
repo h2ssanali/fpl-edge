@@ -1,14 +1,15 @@
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { usePlayer } from './ui';
-import type { Plan } from '../engine/optimizer';
+import { Explain, PName, usePlayer } from './ui';
+import { IconArrowDown, IconArrowUp } from './icons';
+import { freePlans, MIN_GAIN, type Move, type Plan } from '../engine/optimizer';
 
 /**
- * Plain-language transfer advice for the coming gameweeks: what we recommend most,
- * why the outgoing player should go, why the incoming one is the best use of the
- * money, and whether a second move or a -4 hit is worth it.
+ * Plain-language transfer advice for the coming gameweeks: what we recommend most
+ * (the same plan the home page shows), why each player goes or comes in, and whether
+ * a -4 hit is worth it.
  */
-export function TransferReport() {
+export function TransferReport({ onApply }: { onApply: (moves: Move[]) => void }) {
   const { t, fmt, pct } = useI18n();
   const { analysis: a, phase2, players } = useStore();
   const pl = usePlayer();
@@ -27,10 +28,8 @@ export function TransferReport() {
     const cells = (a.grid[team] ?? []).slice(0, 3).flat();
     return cells.length ? cells.reduce((s, f) => s + f.fdr, 0) / cells.length : 5;
   };
-  const best: Plan | undefined = phase2.plans[0]?.[0];
-  const worth = best && best.gain >= 1.5;
-  const twoFree = me.ft >= 2 ? phase2.plans[1]?.find((p) => p.hitCost === 0) : undefined;
-  const alt = phase2.plans[0]?.[1];
+  const best: Plan | undefined = freePlans(phase2.plans, me.ft)[0];
+  const worth = best && best.net >= MIN_GAIN;
 
   const whyOut = (id: number): string[] => {
     const p = players.get(id)!;
@@ -62,26 +61,39 @@ export function TransferReport() {
         <p style={{ margin: '8px 0 0', lineHeight: 1.8 }}>{t('trr.roll', { ft: me.ft, next: Math.min(5, me.ft + 1) })}</p>
       ) : (
         <>
-          <p style={{ margin: '8px 0 4px', lineHeight: 1.8, fontSize: '1.05rem' }}>
-            {t('trr.main', { out: pl.name(best.moves[0].out), in: pl.name(best.moves[0].in), gain: fmt(best.gain), from, to })}
-          </p>
-          <div className="grid-2" style={{ marginTop: 8 }}>
-            <div>
-              <div className="card-label bad">{t('trr.whyOut', { name: pl.name(best.moves[0].out) })}</div>
-              <ul style={{ margin: '4px 0 0', paddingInlineStart: 18, lineHeight: 1.7 }} className="small">{whyOut(best.moves[0].out).map((x, i) => <li key={i}>{x}</li>)}</ul>
+          <div style={{ marginTop: 8 }}>
+            <div className="stack" style={{ gap: 6, fontSize: '1.05rem', fontWeight: 600 }}>
+              {best.moves.map((m) => (
+                <div key={m.out} className="move">
+                  <IconArrowDown width={18} className="out" /><span className="out"><PName id={m.out} withTeam /></span>
+                  <IconArrowUp width={18} className="in" /><span className="in"><PName id={m.in} withTeam /></span>
+                </div>
+              ))}
             </div>
-            <div>
-              <div className="card-label good">{t('trr.whyIn', { name: pl.name(best.moves[0].in) })}</div>
-              <ul style={{ margin: '4px 0 0', paddingInlineStart: 18, lineHeight: 1.7 }} className="small">{whyIn(best.moves[0].in).map((x, i) => <li key={i}>{x}</li>)}</ul>
+            <div className="row" style={{ marginTop: 12, gap: 8, alignItems: 'baseline' }}>
+              <span className="mid-num good">&lrm;+{fmt(best.net)}</span>
+              <span className="small muted">{t('points')} {t('home.over6', { from, to })}</span>
             </div>
           </div>
-          <p className="small" style={{ margin: '10px 0 0', lineHeight: 1.7 }}>{t('trr.bank', { bank: (best.bankAfter / 10).toFixed(1) })}</p>
-          {alt && alt.gain > 0.5 && <p className="small muted" style={{ margin: '4px 0 0' }}>{t('trr.alt', { out: pl.name(alt.moves[0].out), in: pl.name(alt.moves[0].in), gain: fmt(alt.gain), diff: fmt(best.gain - alt.gain) })}</p>}
-          {twoFree && twoFree.gain > best.gain + 1 && (
-            <p className="small" style={{ margin: '4px 0 0' }}>{t('trr.two', { ft: me.ft, moves: twoFree.moves.map((m) => t('trr.pair', { out: pl.name(m.out), in: pl.name(m.in) })).join('، '), gain: fmt(twoFree.gain) })}</p>
-          )}
+          <p className="small muted" style={{ margin: '8px 0 0', lineHeight: 1.7 }}>{t('trr.main')} {t('trr.bank', { bank: (best.bankAfter / 10).toFixed(1) })}</p>
+          <Explain title={t('trr.why')}>
+            <p className="small muted">{t('tr.farNote')}</p>
+            {best.moves.map((m) => (
+              <div key={m.out} className="grid-2" style={{ marginBottom: 8 }}>
+                <div>
+                  <div className="card-label bad">{t('trr.whyOut', { name: pl.name(m.out) })}</div>
+                  <ul style={{ margin: '4px 0 0', paddingInlineStart: 18, lineHeight: 1.7 }} className="small">{whyOut(m.out).map((x, i) => <li key={i}>{x}</li>)}</ul>
+                </div>
+                <div>
+                  <div className="card-label good">{t('trr.whyIn', { name: pl.name(m.in) })}</div>
+                  <ul style={{ margin: '4px 0 0', paddingInlineStart: 18, lineHeight: 1.7 }} className="small">{whyIn(m.in).map((x, i) => <li key={i}>{x}</li>)}</ul>
+                </div>
+              </div>
+            ))}
+          </Explain>
+          <button className="btn primary" style={{ width: '100%' }} onClick={() => onApply(best.moves)}>{t('tr.apply')}</button>
           {phase2.hit && (
-            <p className={`small ${phase2.hit.worthIt ? 'good' : 'muted'}`} style={{ margin: '4px 0 0' }}>
+            <p className={`small ${phase2.hit.worthIt ? 'good' : 'muted'}`} style={{ margin: '10px 0 0' }}>
               {phase2.hit.worthIt ? t('trr.hitYes', { gain: fmt(phase2.hit.gainVsFree) }) : t('trr.hitNo', { gain: fmt(Math.max(0, phase2.hit.gainVsFree)) })}
             </p>
           )}

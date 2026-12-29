@@ -53,7 +53,7 @@ export function Compare() {
     rows.push({ k: t('cmp.form'), a: form(A.id), b: form(B.id), better: cmp(form(A.id), form(B.id)) });
     rows.push({ k: t('cap.fStart'), a: pct(ra?.pStart ?? 0), b: pct(rb?.pStart ?? 0), better: cmp(ra?.pStart ?? 0, rb?.pStart ?? 0) });
     rows.push({ k: t('pp.total'), a: A.total, b: B.total, better: cmp(A.total, B.total) });
-    rows.push({ k: 'xG + xA', a: fmt(A.xg + A.xa), b: fmt(B.xg + B.xa), better: cmp(A.xg + A.xa, B.xg + B.xa) });
+    rows.push({ k: t('cmp.chances'), a: fmt(A.xg + A.xa), b: fmt(B.xg + B.xa), better: cmp(A.xg + A.xa, B.xg + B.xa) });
     const da = dc(A.id), db = dc(B.id);
     if (da || db) rows.push({ k: t('cmp.dc'), a: da ? `${da.hits}/${da.full}` : '—', b: db ? `${db.hits}/${db.full}` : '—', better: cmp(da?.rate ?? 0, db?.rate ?? 0) });
     rows.push({ k: t('fx.ownedShort'), a: `${A.sel.toFixed(1)}%`, b: `${B.sel.toFixed(1)}%`, better: null });
@@ -66,7 +66,7 @@ export function Compare() {
 
   return (
     <div>
-      <PageHeader title={t('cmp.title')} sub={t('cmp.sub')} back="#/more" />
+      <PageHeader title={t('cmp.title')} sub={t('cmp.sub')} back="prev" />
       <div className="grid-2">{slot(0)}{slot(1)}</div>
       <div className="row" style={{ gap: 6, marginTop: 10 }}>
         {[3, 6, 8].map((h) => <button key={h} className={`btn small ${h === horizon ? 'primary' : ''}`} onClick={() => setHorizon(h)}>{t('wc.nGws', { n: h })}</button>)}

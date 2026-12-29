@@ -44,12 +44,14 @@ Every recommendation comes with its reason, for example: *"vs LEE (H) · 0.62 xG
 - **Captain picker** with "safe" and "upside" modes
 - **6-gameweek transfer planner** with drag and drop, budget, free-transfer bank and the true value of a −4 hit
 - **Transfer optimizer** that finds the best 1, 2 or 3 moves within your budget
+- **"I want this player":** pick anyone and see who to sell, who to buy with him, whether to wait a week, and whether he is really worth it. Pick up to three together and it splits the moves over two gameweeks if that is better, or tells you who to leave
+- **Form or one match?** Players whose recent points came from a single game are trusted less; steady starters and players back from injury are judged fairly
 - Price-change radar, differentials, fixture ticker, chip planner, dream team, injuries, gameweek report
-- **Rival DNA:** how each mini-league rival plays (captaincy, hits, chasing form, chip timing, bank), plus their likely next captain and transfers and how to beat them
+- **Your rivals:** how each mini-league rival plays (captaincy, hits, chasing form, chip timing, bank), plus their likely next captain and transfers and how to beat them
 - **Risk dial:** advice changes with your position. It protects a lead and attacks when chasing, and shows your title probability.
 - **What-if scenarios:** "If Haaland blanks you finish 2nd; if he hauls you finish 5th"
-- **Hindsight engine:** how many points and what rank you would have had by following ARKILO all season, and where the model was wrong
-- **Decision journal** that separates decision quality from luck
+- **"How right were we?":** what the model expected for your team in every finished gameweek next to what you scored (replayed using only data from before each deadline), the biggest misses, and what following ARKILO would have earned you
+- **"Skill or luck?":** a weekly grade that separates decision quality from luck
 - **9:16 story cards** for sharing on Instagram and TikTok
 - **English and Arabic** (right-to-left) interface. It opens in your device's language; add `?lang=en` or `?lang=ar` to a link to choose.
 - Installable **PWA** that works offline with the last data it loaded

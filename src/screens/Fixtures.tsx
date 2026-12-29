@@ -32,6 +32,7 @@ export function Fixtures() {
         <span>{t('fx.hard')}</span>
         <span className="row" style={{ gap: 4 }}><i className="tk double" style={{ width: 16, height: 14, minWidth: 0, padding: 0, display: 'inline-block' }} />{t('fx.dgw')}</span>
         <span className="row" style={{ gap: 4 }}><i className="tk blank" style={{ width: 16, height: 14, minWidth: 0, padding: 0, display: 'inline-block' }} />{t('fx.bgw')}</span>
+        <span>{t('fx.ha')}</span>
       </div>
       <div className="table-scroll" dir="ltr">
         <table className="ticker">
@@ -90,7 +91,7 @@ export function Fixtures() {
                       <MiniShirt id={p.id} />
                       <div className="grow" style={{ minWidth: 0 }}>
                         <div className="name"><PName id={p.id} /></div>
-                        <div className="sub">{['', 'GKP', 'DEF', 'MID', 'FWD'][p.pos]} · <Money v={p.cost} /> · {t('fx.owned', { p: p.sel.toFixed(1) })}</div>
+                        <div className="sub">{t(`pos.${p.pos}`)} · <Money v={p.cost} /> · {t('fx.owned', { p: p.sel.toFixed(1) })}</div>
                       </div>
                       <div style={{ textAlign: 'end' }}>
                         <div className="num" style={{ fontWeight: 700 }}>{xp6(p.id).toFixed(1)}</div>

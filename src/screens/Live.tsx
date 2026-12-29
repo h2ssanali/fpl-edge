@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { Empty, MiniShirt, PageHeader, PName, usePlayer } from '../components/ui';
+import { Empty, MiniShirt, PageHeader, PName, useDate, usePlayer } from '../components/ui';
 import { Pitch } from '../components/Pitch';
 import { liveGw, useLive } from '../data/live';
 import { fieldScore, liveRank, type LiveRow } from '../engine/live';
@@ -13,6 +13,7 @@ export function Live() {
   const { t } = useI18n();
   const { analysis: a, raw, players } = useStore();
   const pl = usePlayer();
+  const when = useDate();
   const ev = raw ? liveGw(raw.core.events) : null;
   const me = a?.me ?? null;
   const { state, error, busy, refresh } = useLive({ gw: ev?.id ?? null, entry: me?.entry ?? null, leagueId: a?.league && !a.league.demo ? a.league.id : null, players });
@@ -30,7 +31,7 @@ export function Live() {
   }, [raw, state, ev]);
 
   if (!a || !raw) return null;
-  if (!ev) return <><PageHeader title={t('lv.title')} /><Empty>{t('lv.noGw')}</Empty></>;
+  if (!ev) return <><PageHeader title={t('lv.title')} back="#/more" /><Empty>{t('lv.noGw')}</Empty></>;
 
   const gw = ev.id;
   const prev = me?.history.find((h) => h.gw === gw - 1);
@@ -43,7 +44,7 @@ export function Live() {
 
   return (
     <div>
-      <PageHeader title={t('lv.title')} sub={t('lv.sub')} />
+      <PageHeader title={t('lv.title')} sub={t('lv.sub')} back="#/more" />
       <div className="row between small" style={{ marginBottom: 10 }}>
         <span className="pill">{!started ? t('lv.notStarted') : allDone ? t('lv.finished') : <><span className="live-dot" />{t('lv.live')}</>} · {t('gw')} {gw}</span>
         <button className="btn small" disabled={busy} onClick={refresh}>{busy ? t('lv.loading') : t('lv.refresh')}</button>
@@ -58,7 +59,7 @@ export function Live() {
               <div>
                 <div className="card-label">{t('lv.myPoints')}</div>
                 <div className="big-num accent-text">{team.net}</div>
-                <div className="tiny muted">{team.hits > 0 ? t('lv.hits', { pts: team.points, h: team.hits }) : t('lv.left', { n: team.left })}{team.chip && ` · ${t(`ch.${team.chip}`)}`}</div>
+                <div className="tiny muted">{team.hits > 0 ? t('lv.hits', { pts: team.points, h: team.hits }) : team.left > 0 ? t('lv.left', { n: team.left }) : ''}{team.chip && ` · ${t(`ch.${team.chip}`)}`}</div>
               </div>
               <div style={{ textAlign: 'end' }}>
                 <div className="card-label">{t('lv.estRank')}</div>
@@ -69,7 +70,6 @@ export function Live() {
             <div className="facts">
               <span className="fact">{t('lv.avg')} <b>{Math.round(field)}</b></span>
               {gwRank && <span className="fact">{t('lv.gwRank')} <b>{fmtRank(gwRank)}</b></span>}
-              <span className="fact">{t('lv.leftShort')} <b>{team.left}</b></span>
             </div>
             <p className="tiny muted" style={{ margin: '6px 0 0' }}>{t('lv.rankNote')}</p>
           </section>
@@ -109,7 +109,7 @@ export function Live() {
                 <div key={f.id} className="card" style={{ padding: '8px 14px' }}>
                   <div className="row between" dir="ltr">
                     <b>{pl.teamShort(f.h)}</b>
-                    <span className="num" style={{ fontWeight: 700 }}>{f.started ? `${f.hs ?? 0} – ${f.as ?? 0}` : f.kickoff ? new Date(f.kickoff).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}</span>
+                    <span className="num" style={{ fontWeight: 700 }}>{f.started ? `${f.hs ?? 0} – ${f.as ?? 0}` : f.kickoff ? when(f.kickoff, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}</span>
                     <b>{pl.teamShort(f.a)}</b>
                   </div>
                   {f.started && <div className="tiny muted" style={{ textAlign: 'center' }}>{f.done ? t('lv.ft') : `${f.minutes}'`}</div>}
@@ -152,7 +152,7 @@ export function Live() {
           <p className="tiny muted" style={{ margin: '6px 2px 0' }}>{t('lv.leagueNote')}</p>
         </>
       )}
-      {state && <p className="tiny muted" style={{ marginTop: 12 }}>{t('lv.updated', { time: new Date(state.updated).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) })}</p>}
+      {state && <p className="tiny muted" style={{ marginTop: 12 }}>{t('lv.updated', { time: when(state.updated, { hour: '2-digit', minute: '2-digit' }) })}</p>}
     </div>
   );
 }

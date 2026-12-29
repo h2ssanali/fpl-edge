@@ -2,7 +2,7 @@ import type { ModelData } from './data';
 import { buildContext, projectGw } from './projection';
 import { bestXI, toMembers, type SquadMember } from './squad';
 import { optimizeTransfers } from './optimizer';
-import type { ManagerFile, PerGwHistory, Pos } from './types';
+import type { ManagerFile, PerGwHistory, PicksGw, Pos } from './types';
 import { normCdf, normInv } from './math';
 
 /**
@@ -17,6 +17,7 @@ import { normCdf, normInv } from './math';
 export interface BacktestGw {
   gw: number;
   yours: number; // your GW points after hits
+  expected: number; // what the model expected from the XI you fielded (captain and chip counted, minus hits)
   edgeLineup: number;
   autopilot: number;
   yourCaptain: number; edgeCaptain: number;
@@ -31,6 +32,23 @@ export interface BacktestResult {
   ranks: { yours: number | null; edgeLineup: number | null; autopilot: number | null };
   accuracy: { mae: number; corr: number; captainWins: number; captainGws: number };
   misses: { id: number; gw: number; xp: number; actual: number }[];
+  /** How the model's expectations for the user's own team compare with what the team scored. */
+  trust: { expected: number; actual: number; avgGap: number; close: number };
+  /** Players grouped by the points we expected: did the ones we rated higher really score more? */
+  buckets: { from: number; to: number | null; n: number; xp: number; actual: number }[];
+}
+
+/** A gameweek counts as a close call when the team landed within this many points of the prediction. */
+export const CLOSE_GAP = 10;
+
+const BUCKET_EDGES = [2, 3, 4, 5];
+
+/** Expected points of the XI a manager really fielded, with the captain and chip counted, after hits. */
+export function expectedPicksPoints(pk: PicksGw, hitCost: number, xp: (id: number) => number): number {
+  const sorted = [...pk.picks].sort((a, b) => a[1] - b[1]);
+  const xi = sorted.filter((p) => p[1] <= 11 || pk.chip === 'bboost').map((p) => p[0]);
+  const cap = pk.picks.find((p) => p[3] === 1)?.[0] ?? xi[0];
+  return xi.reduce((s, id) => s + xp(id), 0) + xp(cap) * (pk.chip === '3xc' ? 2 : 1) - hitCost;
 }
 
 export function actualSquadPoints(
@@ -110,6 +128,7 @@ export function runBacktest(data: ModelData, manager: ManagerFile, perGw: PerGwH
   const misses: BacktestResult['misses'] = [];
   let capWins = 0, capGws = 0;
   const allX: number[] = [], allY: number[] = [];
+  const buckets = BUCKET_EDGES.map((from, i) => ({ from, to: BUCKET_EDGES[i + 1] ?? null, n: 0, xp: 0, actual: 0 }));
 
   // Autopilot state
   const start = Math.max(1, manager.entry.startedEvent);
@@ -132,6 +151,8 @@ export function runBacktest(data: ModelData, manager: ManagerFile, perGw: PerGwH
     const xs: number[] = [], ys: number[] = [];
     for (const [id, pr] of proj) {
       const act = live.get(id)?.pts ?? 0;
+      const b = buckets.find((x) => pr.xPts >= x.from && (x.to === null || pr.xPts < x.to));
+      if (b) { b.n++; b.xp += pr.xPts; b.actual += act; }
       if (pr.xPts < 1.5 && !(live.get(id)?.mins)) continue;
       xs.push(pr.xPts); ys.push(act);
       if (Math.abs(act - pr.xPts) >= 9) misses.push({ id, gw, xp: pr.xPts, actual: act });
@@ -184,7 +205,7 @@ export function runBacktest(data: ModelData, manager: ManagerFile, perGw: PerGwH
     }
 
     gws.push({
-      gw, yours: hist.pts - hist.cost, edgeLineup, autopilot, yourCaptain: yourCap, edgeCaptain: edgeCap,
+      gw, yours: hist.pts - hist.cost, expected: expectedPicksPoints(pk, hist.cost, xp), edgeLineup, autopilot, yourCaptain: yourCap, edgeCaptain: edgeCap,
       yourCaptainPts: capPts(yourCap) * (pk.chip === '3xc' ? 3 : 2), edgeCaptainPts: capPts(edgeCap) * (chip === '3xc' ? 3 : 2),
       autopilotMoves: moves, mae, corr: corrOf(xs, ys),
     });
@@ -201,8 +222,16 @@ export function runBacktest(data: ModelData, manager: ManagerFile, perGw: PerGwH
     edgeLineup: lastGw ? estimateRank(manager, data, totals.edgeLineup, lastGw) : null,
     autopilot: lastGw ? estimateRank(manager, data, totals.autopilot, lastGw) : null,
   };
+  const expected = gws.reduce((s, g) => s + g.expected, 0);
+  const gaps = gws.map((g) => Math.abs(g.yours - g.expected));
   return {
     gws, totals, ranks,
+    trust: {
+      expected, actual: totals.yours,
+      avgGap: gaps.length ? gaps.reduce((s, x) => s + x, 0) / gaps.length : 0,
+      close: gaps.filter((x) => x <= CLOSE_GAP).length,
+    },
+    buckets: buckets.filter((b) => b.n > 0).map((b) => ({ ...b, xp: b.xp / b.n, actual: b.actual / b.n })),
     accuracy: { mae: allX.length ? allX.reduce((s, x, i) => s + Math.abs(x - allY[i]), 0) / allX.length : 0, corr: corrOf(allX, allY), captainWins: capWins, captainGws: capGws },
     misses: misses.sort((a, b) => Math.abs(b.actual - b.xp) - Math.abs(a.actual - a.xp)).slice(0, 12),
   };

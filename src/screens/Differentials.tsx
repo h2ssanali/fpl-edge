@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { MiniShirt, Money, PageHeader, PName, Reasons, Seg, usePlayer } from '../components/ui';
+import { Explain, MiniShirt, Money, PageHeader, PName, Reasons, Seg, usePlayer } from '../components/ui';
 
 type Pos = 0 | 2 | 3 | 4;
 
@@ -20,10 +20,10 @@ export function Differentials() {
     .slice(0, 20);
   return (
     <div>
-      <PageHeader title={t('df.title')} back="#/more" />
-      <div className="card"><p style={{ margin: 0, lineHeight: 1.8 }}>{t('df.explain', { from, to })}</p></div>
+      <PageHeader title={t('df.title')} sub={t('df.sub', { from, to })} back="#/more" />
+      <Explain title={t('df.whyTitle')}><p>{t('df.explain')}</p></Explain>
       <div style={{ margin: '12px 0' }}>
-        <Seg full value={pos} onChange={setPos} options={[{ value: 0, label: t('tr.all') }, { value: 2, label: 'DEF' }, { value: 3, label: 'MID' }, { value: 4, label: 'FWD' }]} />
+        <Seg full value={pos} onChange={setPos} options={[{ value: 0, label: t('tr.all') }, { value: 2, label: t('pos.s.2') }, { value: 3, label: t('pos.s.3') }, { value: 4, label: t('pos.s.4') }]} />
       </div>
       <div className="stack">
         {list.map((d, i) => (

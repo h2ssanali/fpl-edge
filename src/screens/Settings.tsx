@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { PageHeader, Seg } from '../components/ui';
+import { PageHeader, Seg, useDate } from '../components/ui';
 import { TeamBox } from '../components/TeamBox';
 
 export function Settings() {
   const { t, lang, setLang } = useI18n();
   const { raw } = useStore();
+  const when = useDate();
   const [theme, setThemeState] = useState<'dark' | 'light'>(() => (document.documentElement.dataset.theme as 'dark' | 'light') || 'dark');
   const setTheme = (th: 'dark' | 'light') => {
     setThemeState(th);
@@ -26,7 +27,7 @@ export function Settings() {
         <>
           <h2 className="section-title">{t('set.dataTitle')}</h2>
           <div className="card small stack" style={{ gap: 8 }}>
-            <div className="row between"><span className="muted">{t('set.lastUpdate')}</span><span className="num" dir="ltr">{new Date(raw.meta.updated).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
+            <div className="row between"><span className="muted">{t('set.lastUpdate')}</span><span>{when(raw.meta.updated, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span></div>
             <p className="muted" style={{ margin: 0 }}>{t('set.howUpdates')}</p>
             <p className="muted" style={{ margin: 0 }}>{t('set.install')}</p>
           </div>

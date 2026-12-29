@@ -44,7 +44,7 @@ export function horizonValue(squad: { id: number; pos: Pos }[], input: Optimizer
   return { total: perGw.reduce((s, x) => s + x, 0), perGw };
 }
 
-function candidatePool(input: OptimizerInput): Map<Pos, number[]> {
+export function candidatePool(input: OptimizerInput): Map<Pos, number[]> {
   const inSquad = new Set(input.squad.map((s) => s.id));
   const k = input.candidatesPerPos ?? 30;
   const pool = new Map<Pos, number[]>();
@@ -63,7 +63,8 @@ function candidatePool(input: OptimizerInput): Map<Pos, number[]> {
   return pool;
 }
 
-function applyMoves(input: OptimizerInput, moves: Move[]): { squad: SquadMember[]; bank: number } | null {
+/** The squad after these moves, even if it breaks the budget or club limit (null = nonsense moves). */
+export function tryMoves(input: OptimizerInput, moves: Move[]): { squad: SquadMember[]; bank: number; maxPerTeam: number } | null {
   let bank = input.bank;
   const squad = [...input.squad];
   for (const m of moves) {
@@ -74,12 +75,15 @@ function applyMoves(input: OptimizerInput, moves: Move[]): { squad: SquadMember[
     bank += squad[idx].sell - pin.cost;
     squad[idx] = { id: pin.id, pos: pin.pos, team: pin.team, cost: pin.cost, sell: pin.cost };
   }
-  if (bank < 0) return null;
+  if (new Set(squad.map((s) => s.id)).size !== squad.length) return null;
   const teams = new Map<number, number>();
   for (const s of squad) teams.set(s.team, (teams.get(s.team) ?? 0) + 1);
-  if ([...teams.values()].some((c) => c > (input.teamLimit ?? 3))) return null;
-  if (new Set(squad.map((s) => s.id)).size !== squad.length) return null;
-  return { squad, bank };
+  return { squad, bank, maxPerTeam: Math.max(0, ...teams.values()) };
+}
+
+function applyMoves(input: OptimizerInput, moves: Move[]): { squad: SquadMember[]; bank: number } | null {
+  const r = tryMoves(input, moves);
+  return !r || r.bank < 0 || r.maxPerTeam > (input.teamLimit ?? 3) ? null : r;
 }
 
 export function optimizeTransfers(input: OptimizerInput): { base: number; plans: Plan[][] } {
@@ -159,6 +163,9 @@ export function hitValue(best: Plan[][], freeTransfers: number): { extraMove: nu
   const extra = withHit.gain - baseGain;
   return { extraMove: k + 1, gainVsFree: extra, worthIt: extra > 4 };
 }
+
+/** Below this many points over the horizon a move is noise: better to keep the transfer. */
+export const MIN_GAIN = 1.5;
 
 /**
  * Plans for the transfers you can make for free: the best of 1..ft moves, taking an

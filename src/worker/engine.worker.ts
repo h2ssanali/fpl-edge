@@ -11,6 +11,8 @@ type Msg =
   | { id: number; type: 'dream'; payload: { budget: number; horizon: number } }
   | { id: number; type: 'wildcard'; payload: { locked: number[]; excluded: number[]; horizon: number; seed?: number; avoid?: number[] } }
   | { id: number; type: 'freehit'; payload: { gw: number; locked: number[]; excluded: number[]; seed?: number; avoid?: number[] } }
+  | { id: number; type: 'target'; payload: { playerId: number; keep: number[] } }
+  | { id: number; type: 'group'; payload: { playerIds: number[]; keep: number[] } }
   | { id: number; type: 'swing'; payload: { playerId: number } }
   | { id: number; type: 'squadDist'; payload: { xi: number[]; bench: number[]; captain: number; vice: number; chip?: 'bboost' | '3xc' | null } };
 
@@ -20,10 +22,21 @@ self.onmessage = (e: MessageEvent<Msg>) => {
   const { id, type } = e.data;
   try {
     if (type === 'init') {
-      az = new Analyzer(e.data.payload.raw, { leagueId: e.data.payload.leagueId });
-      post(id, 'phase1', az.phase1());
-      const p2 = az.phase2();
-      post(id, 'phase2', { phase2: p2, rivals: az.analysis?.league?.rivals ?? [] });
+      const mine = new Analyzer(e.data.payload.raw, { leagueId: e.data.payload.leagueId });
+      az = mine;
+      post(id, 'phase1', mine.phase1());
+      // Phase 2 takes seconds, so it runs in slices with gaps: a request from the open screen
+      // is answered in between instead of waiting for all of it.
+      const steps = mine.phase2Steps();
+      const slice = () => {
+        if (az !== mine) return; // a newer squad replaced this one
+        try {
+          const s = steps.next();
+          if (s.done) post(id, 'phase2', { phase2: s.value, rivals: mine.analysis?.league?.rivals ?? [] });
+          else setTimeout(slice, 20);
+        } catch (err) { post(id, 'error', String((err as Error)?.stack || err)); }
+      };
+      setTimeout(slice, 250);
       return;
     }
     if (!az) throw new Error('engine not initialised');
@@ -51,6 +64,12 @@ self.onmessage = (e: MessageEvent<Msg>) => {
       }
       case 'dream':
         post(id, 'result', az.dream(e.data.payload.budget, e.data.payload.horizon));
+        break;
+      case 'target':
+        post(id, 'result', az.target(e.data.payload.playerId, e.data.payload.keep));
+        break;
+      case 'group':
+        post(id, 'result', az.group(e.data.payload.playerIds, e.data.payload.keep));
         break;
       case 'swing':
         post(id, 'result', az.swing(e.data.payload.playerId));

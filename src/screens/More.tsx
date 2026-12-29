@@ -1,42 +1,41 @@
 import { useI18n } from '../i18n';
 import { PageHeader } from '../components/ui';
-import { IconAlert, IconArmband, IconBook, IconCalendar, IconChip, IconClock, IconCross, IconDiamond, IconGear, IconPhone, IconPulse, IconReport, IconRewind, IconShield, IconStar, IconStorm, IconTag, IconTransfer, IconBall } from '../components/icons';
+import { IconAlert, IconBack, IconBook, IconCalendar, IconChip, IconClock, IconCross, IconDiamond, IconGear, IconGrid, IconPhone, IconPulse, IconReport, IconRewind, IconShield, IconStar, IconStorm, IconTag, IconTransfer, IconBall } from '../components/icons';
 import { PlayerSearch } from '../components/PlayerSearch';
 
-type Item = { id: string; icon: typeof IconStar; href?: string; key?: string; isNew?: boolean };
+type Item = { id: string; icon: typeof IconStar; href?: string };
 
-/** The extra pages, grouped by when you'd use them. */
+/** Every tool that isn't already a tab, grouped by the question the visitor has in mind. */
 const GROUPS: { title: string; items: Item[] }[] = [
-  { title: 'now', items: [
-    { id: 'live', icon: IconPulse, href: '#/live', isNew: true },
-    { id: 'report', icon: IconReport },
+  { title: 'change', items: [
+    { id: 'want', icon: IconStar },
+    { id: 'compare', icon: IconBall, href: '#/compare' },
+    { id: 'hits', icon: IconTransfer },
+    { id: 'chips', icon: IconChip },
+    { id: 'wildcard', icon: IconGrid },
   ] },
   { title: 'before', items: [
-    { id: 'captain', icon: IconArmband, href: '#/captain' },
-    { id: 'transfers', icon: IconTransfer, href: '#/transfers' },
-    { id: 'hits', icon: IconTransfer, isNew: true },
-    { id: 'wildcard', icon: IconStar },
-    { id: 'chips', icon: IconChip },
     { id: 'deadline', icon: IconClock },
-  ] },
-  { title: 'discover', items: [
-    { id: 'compare', icon: IconBall, href: '#/compare', isNew: true },
-    { id: 'luck', icon: IconDiamond, isNew: true },
-    { id: 'defcon', icon: IconShield, isNew: true },
-    { id: 'setpieces', icon: IconBall, isNew: true },
-    { id: 'differentials', icon: IconDiamond, key: 'diffs' },
-    { id: 'fixtures', icon: IconCalendar },
-    { id: 'prices', icon: IconTag },
     { id: 'injuries', icon: IconCross },
+    { id: 'prices', icon: IconTag },
+    { id: 'chaos', icon: IconStorm },
+  ] },
+  { title: 'find', items: [
+    { id: 'fixtures', icon: IconCalendar },
+    { id: 'differentials', icon: IconDiamond },
+    { id: 'luck', icon: IconPulse },
+    { id: 'setpieces', icon: IconBall },
+    { id: 'defcon', icon: IconShield },
     { id: 'dream', icon: IconStar },
   ] },
-  { title: 'analysis', items: [
-    { id: 'hindsight', icon: IconRewind },
+  { title: 'after', items: [
+    { id: 'live', icon: IconPulse, href: '#/live' },
+    { id: 'report', icon: IconReport },
     { id: 'journal', icon: IconBook },
-    { id: 'chaos', icon: IconStorm },
-    { id: 'story', icon: IconPhone },
+    { id: 'hindsight', icon: IconRewind },
   ] },
   { title: 'app', items: [
+    { id: 'story', icon: IconPhone },
     { id: 'method', icon: IconAlert },
     { id: 'settings', icon: IconGear },
   ] },
@@ -51,18 +50,15 @@ export function More() {
       {GROUPS.map((g) => (
         <section key={g.title}>
           <h2 className="section-title">{t(`more.grp.${g.title}`)}</h2>
-          <div className="tiles">
-            {g.items.map((it) => {
-              const key = it.key ?? it.id;
-              return (
-                <a key={it.id} href={it.href ?? `#/more/${it.id}`} className={`tile ${it.isNew ? 'new' : ''}`}>
-                  <div className="row between"><it.icon />{it.isNew && <span className="tag">{t('new')}</span>}</div>
-                  <b>{t(`more.${key}`)}</b>
-                  <span>{t(`more.${key}Sub`)}</span>
-                </a>
-              );
-            })}
-          </div>
+          <nav className="card menu" aria-label={t(`more.grp.${g.title}`)}>
+            {g.items.map((it) => (
+              <a key={it.id} href={it.href ?? `#/more/${it.id}`} className="menu-row">
+                <it.icon />
+                <span className="grow"><b>{t(`more.${it.id}`)}</b><span className="sub">{t(`more.${it.id}Sub`)}</span></span>
+                <IconBack className="go-ico" />
+              </a>
+            ))}
+          </nav>
         </section>
       ))}
     </div>

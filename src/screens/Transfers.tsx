@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { searchKey } from '../data/names';
 import { useI18n, safeGet, safeSet } from '../i18n';
 import { useStore } from '../store';
-import { Empty, MiniShirt, Money, PageHeader, PName, Reasons, Seg, usePlayer } from '../components/ui';
+import { Empty, Explain, MiniShirt, Money, PageHeader, PName, Reasons, Seg, usePlayer } from '../components/ui';
 import { Pitch } from '../components/Pitch';
 import { TransferReport } from '../components/TransferReport';
 import { CountUp } from '../components/viz';
-import { IconArrowDown, IconArrowUp } from '../components/icons';
+import { IconArrowDown, IconArrowUp, IconBack } from '../components/icons';
 import { runPlan, type PlannedTransfer, type PlanChip } from '../engine/planner';
-import { freePlans, type Plan } from '../engine/optimizer';
+import { freePlans, MIN_GAIN, type Plan } from '../engine/optimizer';
 import type { Pos } from '../engine/types';
 
 type DragItem = { kind: 'player'; id: number } | { kind: 'transfer'; index: number };
@@ -70,6 +70,7 @@ export function Transfers() {
   const [transfers, setTransfers] = useState<PlannedTransfer[]>(() => { try { return JSON.parse(safeGet(storageKey) ?? '[]'); } catch { return []; } });
   const [chips, setChips] = useState<PlanChip[]>([]);
   const [gi, setGi] = useState(0);
+  const [view, setView] = useState<'advice' | 'plan'>(() => (/[?&]go=plan/.test(window.location.hash) ? 'plan' : 'advice'));
   const [selectedOut, setSelectedOut] = useState<number | null>(null);
   const [posFilter, setPosFilter] = useState<Pos | 0>(0);
   const [query, setQuery] = useState('');
@@ -136,10 +137,13 @@ export function Transfers() {
     .filter((p) => !outMember || q || (p.cost <= budgetFor && teamCount(p.team) < 3))
     .sort((x, y) => remainingXp(y.id) - remainingXp(x.id))
     .slice(0, 20);
-  const suggestions = freePlans(phase2?.plans ?? [], me.ft).filter((p) => p.gain > 0.5).slice(0, 4);
+  // The first one is the main advice (TransferReport); these are the runners-up.
+  const suggestions = freePlans(phase2?.plans ?? [], me.ft).slice(1).filter((p) => p.net >= MIN_GAIN).slice(0, 3);
   const applyMoves = (moves: { out: number; in: number }[]) => {
     setGi(0);
     setTransfers((ts) => [...ts.filter((x) => x.gw !== gws[0]), ...moves.map((m) => ({ gw: gws[0], out: m.out, in: m.in }))]);
+    setView('plan');
+    window.scrollTo({ top: 0 });
   };
 
   // Record this GW's planned moves as already made on the FPL site (they stay private there until the deadline).
@@ -164,69 +168,74 @@ export function Transfers() {
 
   return (
     <div>
-      <PageHeader title={t('tr.title')} />
-      <section className={`card ${me.recorded ? 'accent' : ''}`} style={{ marginBottom: 14 }}>
-        <div className="display" style={{ fontSize: '1.05rem' }}>{me.recorded ? t('rec.doneTitle', { gw: a.gw }) : t('rec.title')}</div>
-        {me.recorded ? (
-          <>
-            <div className="stack" style={{ gap: 4, marginTop: 6 }}>
-              {me.recorded.outs.map((out, i) => (
-                <div key={out} className="move small">
-                  <IconArrowDown width={14} className="out" /><span className="out"><PName id={out} /></span>
-                  {me.recorded!.ins[i] && <><IconArrowUp width={14} className="in" /><span className="in"><PName id={me.recorded!.ins[i]} withTeam /></span></>}
-                </div>
-              ))}
-            </div>
-            {me.recorded.wildcard && <span className="pill accent" style={{ marginTop: 6 }}>Wildcard</span>}
-            <p className="tiny muted" style={{ margin: '6px 0 8px' }}>{t('rec.doneSub', { ft: me.ft, bank: (me.bank / 10).toFixed(1) })}</p>
-            <button className="btn small ghost bad" onClick={() => recordMoves(null)}>{t('rec.clear')}</button>
-          </>
-        ) : <p className="small muted" style={{ margin: '4px 0 0', lineHeight: 1.7 }}>{t('rec.explain', { gw: a.gw })}</p>}
-        {nowMoves.length > 0 && (
-          <button className="btn primary" style={{ width: '100%', marginTop: 10 }} onClick={record}>{t('rec.button', { n: nowMoves.length })}</button>
-        )}
-      </section>
-      <TransferReport />
-      <a href="#/more/wildcard" className="card" style={{ display: 'block', textDecoration: 'none', color: 'inherit', marginBottom: 14 }}>
-        <div className="row between"><b>{t('wc.ctaTitle')}</b><span className="card-link">{t('wc.cta')}</span></div>
-        <div className="small muted">{t('wc.ctaSub')}</div>
-      </a>
-
-      <section className="card" style={{ marginBottom: 14 }}>
-        <div className="display" style={{ fontSize: '1.15rem' }}>{t('tr.bestTitle')}</div>
-        <p className="small muted" style={{ margin: '4px 0 8px' }}>{t('tr.bestSub', { ft: me.ft, bank: (me.bank / 10).toFixed(1) })}</p>
-        {!phase2 ? <div className="skeleton" style={{ height: 70 }} /> : suggestions.length === 0 ? <div className="small">{t('home.noTransfer')}</div> : (
-          <div className="list">
-            {suggestions.map((pln, i) => {
-              const m = pln.moves[0];
-              return (
-                <div key={i} className="list-row" style={{ alignItems: 'flex-start' }}>
-                  <div className="grow" style={{ minWidth: 0 }}>
-                    {pln.moves.map((mv) => (
-                      <div key={mv.out} className="move" style={{ fontSize: '1rem' }}>
-                        <IconArrowDown width={16} className="out" /><span className="out"><PName id={mv.out} /></span>
-                        <IconArrowUp width={16} className="in" /><span className="in"><PName id={mv.in} withTeam /></span>
+      <PageHeader title={t('tr.title')} sub={t('tr.have', { ft: me.ft, bank: (me.bank / 10).toFixed(1) })} />
+      <Seg full value={view} onChange={setView} options={[{ value: 'advice', label: t('tr.viewAdvice') }, { value: 'plan', label: t('tr.viewPlan') }]} />
+      <div style={{ height: 14 }} />
+      {view === 'advice' ? (
+        <>
+          {me.recorded && <p className="small" style={{ margin: '0 2px 12px' }}>{t('rec.homeDone', { n: me.recorded.ins.length })} <button className="card-link" onClick={() => setView('plan')}>{t('rec.edit')}</button></p>}
+          <TransferReport onApply={applyMoves} />
+          {suggestions.length > 0 && (
+            <>
+              <h2 className="section-title">{t('tr.bestTitle')}</h2>
+              <div className="card" style={{ padding: '4px 14px' }}>
+                <div className="list">
+                  {suggestions.map((pln, i) => (
+                    <div key={i} className="list-row">
+                      <div className="grow" style={{ minWidth: 0 }}>
+                        {pln.moves.map((mv) => (
+                          <div key={mv.out} className="move">
+                            <IconArrowDown width={16} className="out" /><span className="out"><PName id={mv.out} /></span>
+                            <IconArrowUp width={16} className="in" /><span className="in"><PName id={mv.in} withTeam /></span>
+                          </div>
+                        ))}
+                        <div className="tiny muted">{t('tr.bankAfter')}: <Money v={pln.bankAfter} /></div>
                       </div>
-                    ))}
-                    <div className="tiny muted">{t('tr.bankAfter')}: <Money v={pln.bankAfter} /></div>
-                    {i === 0 && a.players[m.in] && <Reasons reasons={a.players[m.in].reasons} max={4} />}
-                  </div>
-                  <div style={{ textAlign: 'end', minWidth: 78 }}>
-                    <div className="num good" style={{ fontWeight: 700, fontSize: '1.2rem' }}>+{fmt(pln.gain)}</div>
-                    <div className="tiny muted">{t('tr.pts6')}</div>
-                    <button className="btn small" style={{ marginTop: 4 }} onClick={() => applyMoves(pln.moves)}>{t('tr.apply')}</button>
-                  </div>
+                      <div style={{ textAlign: 'end' }}>
+                        <div className="num good" style={{ fontWeight: 700, fontSize: '1.2rem' }}>&lrm;+{fmt(pln.gain)}</div>
+                        <button className="btn small" style={{ marginTop: 4 }} onClick={() => applyMoves(pln.moves)}>{t('tr.try')}</button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              );
-            })}
+              </div>
+              <p className="tiny muted" style={{ margin: '6px 2px 0' }}>{t('tr.bestSub')}</p>
+            </>
+          )}
+          <h2 className="section-title">{t('tr.toolsTitle')}</h2>
+          <nav className="card menu" aria-label={t('tr.toolsTitle')}>
+            {(['want', 'hits', 'wildcard'] as const).map((k) => (
+              <a key={k} href={`#/more/${k}`} className="menu-row">
+                <span className="grow"><b>{t(`more.${k}`)}</b><span className="sub">{t(`more.${k}Sub`)}</span></span>
+                <IconBack className="go-ico" />
+              </a>
+            ))}
+          </nav>
+        </>
+      ) : (
+        <>
+      {me.recorded ? (
+        <section className="card accent" style={{ marginBottom: 14 }}>
+          <div className="display" style={{ fontSize: '1.05rem' }}>{t('rec.doneTitle', { gw: a.gw })}</div>
+          <div className="stack" style={{ gap: 4, marginTop: 6 }}>
+            {me.recorded.outs.map((out, i) => (
+              <div key={out} className="move small">
+                <IconArrowDown width={14} className="out" /><span className="out"><PName id={out} /></span>
+                {me.recorded!.ins[i] && <><IconArrowUp width={14} className="in" /><span className="in"><PName id={me.recorded!.ins[i]} withTeam /></span></>}
+              </div>
+            ))}
           </div>
-        )}
-        <p className="tiny muted" style={{ margin: '8px 0 0' }}>{t('tr.tapHint')}</p>
-      </section>
+          {me.recorded.wildcard && <span className="pill accent" style={{ marginTop: 6 }}>Wildcard</span>}
+          <p className="tiny muted" style={{ margin: '6px 0 8px' }}>{t('rec.doneSub', { ft: me.ft, bank: (me.bank / 10).toFixed(1) })}</p>
+          <button className="btn small ghost bad" onClick={() => recordMoves(null)}>{t('rec.clear')}</button>
+        </section>
+      ) : (
+        <Explain title={t('rec.title')}><p>{t('rec.explain', { gw: a.gw })}</p></Explain>
+      )}
       <div className="kv">
         <div><div className="k">{t('tr.bank')}</div><div className={`v ${cur.bank < 0 ? 'bad' : ''}`}><Money v={cur.bank} /></div></div>
         <div><div className="k">{t('tr.ft')}</div><div className="v">{cur.ftAvailable}{cur.hits > 0 && <span className="bad small"> −{cur.hits}</span>}</div></div>
-        <div><div className="k">{t('tr.projected')} (6)</div><div className="v"><CountUp value={total} decimals={1} /> <span className={`small ${total - baseTotal >= 0 ? 'good' : 'bad'}`}>{total - baseTotal >= 0 ? '+' : ''}{fmt(total - baseTotal)}</span></div></div>
+        <div><div className="k">{t('tr.projected')}</div><div className="v"><CountUp value={total} decimals={1} /> <span className={`small ${total - baseTotal >= 0 ? 'good' : 'bad'}`}>{total - baseTotal >= 0 ? '\u200E+' : '\u200E'}{fmt(total - baseTotal)}</span></div></div>
       </div>
 
       <h2 className="section-title">{t('tr.planTitle')}</h2>
@@ -235,7 +244,7 @@ export function Transfers() {
         {plan.map((p, i) => (
           <div key={p.gw} className={`gw-col drop-zone ${i === gi ? 'on' : ''}`} data-drop-gw={p.gw} onClick={() => setGi(i)} role="button" tabIndex={0}>
             <h4><span>{t('gwShort')}{p.gw}</span><span className="num">{fmt(p.xPts)}</span></h4>
-            <div className="tiny muted">{t('tr.ft')}: <span className="num">{p.ftAvailable}</span>{p.hits > 0 && <span className="bad"> −{p.hits}</span>}</div>
+            <div className="tiny muted">{t('tr.ftShort')}: <span className="num">{p.ftAvailable}</span>{p.hits > 0 && <span className="bad"> −{p.hits}</span>}</div>
             {p.chip && <span className="pill accent tiny">{t(`ch.${p.chip}`)}</span>}
             {transfers.map((tr, idx) => tr.gw === p.gw && (
               <span key={idx} className="tchip draggable" onPointerDown={(e) => start(e, { kind: 'transfer', index: idx }, `${pl.name(tr.out)} → ${pl.name(tr.in)}`)}>
@@ -248,6 +257,10 @@ export function Transfers() {
           </div>
         ))}
       </div>
+
+      {nowMoves.length > 0 && (
+        <button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={record}>{t('rec.button', { n: nowMoves.length })}</button>
+      )}
 
       <div className="row between wrap" style={{ margin: '14px 0 8px' }}>
         <div className="small muted">{selectedOut ? t('tr.selected', { name: pl.name(selectedOut) }) : t('tr.selectOut')}</div>
@@ -287,7 +300,7 @@ export function Transfers() {
         <input type="search" placeholder={t('tr.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
       {!outPos && (
-        <Seg value={posFilter} onChange={setPosFilter} options={[{ value: 0, label: t('tr.all') }, { value: 1, label: 'GKP' }, { value: 2, label: 'DEF' }, { value: 3, label: 'MID' }, { value: 4, label: 'FWD' }]} />
+        <Seg value={posFilter} onChange={setPosFilter} options={[{ value: 0, label: t('tr.all') }, ...([1, 2, 3, 4] as const).map((p) => ({ value: p, label: t(`pos.s.${p}`) }))]} />
       )}
       <div className="card" style={{ marginTop: 8, padding: '4px 12px' }}>
         <div className="list">
@@ -305,7 +318,7 @@ export function Transfers() {
               <div style={{ textAlign: 'end' }}>
                 {selectedOut ? (
                   <>
-                    <div className={`num ${remainingXp(p.id) - outXp >= 0 ? 'good' : 'bad'}`} style={{ fontWeight: 700 }}>{remainingXp(p.id) - outXp >= 0 ? '+' : ''}{fmt(remainingXp(p.id) - outXp)}</div>
+                    <div className={`num ${remainingXp(p.id) - outXp >= 0 ? 'good' : 'bad'}`} style={{ fontWeight: 700 }}>{remainingXp(p.id) - outXp >= 0 ? '\u200E+' : '\u200E'}{fmt(remainingXp(p.id) - outXp)}</div>
                     <div className="tiny muted">{t('tr.vsOut')}</div>
                   </>
                 ) : (
@@ -320,12 +333,13 @@ export function Transfers() {
         </div>
       </div>
 
-      <h2 className="section-title">{t('tr.optimizer')} <span className="hint">{t('tr.optSub')}</span></h2>
+      <h2 className="section-title">{t('tr.optimizer')}</h2>
+      <p className="small muted" style={{ marginTop: -4 }}>{t('tr.optSub')}</p>
       <div className="card">
         <div className="row wrap" style={{ gap: 8 }}>
           <span className="small muted">{t('tr.horizon')}</span>
           <Seg value={optH} onChange={setOptH} options={[1, 2, 3, 4, 5, 6].map((h) => ({ value: h, label: String(h) }))} />
-          <button className="btn small primary" onClick={runOpt} disabled={optBusy}>{optBusy ? '…' : t('dt.build')}</button>
+          <button className="btn small primary" onClick={runOpt} disabled={optBusy}>{optBusy ? '…' : t('tr.optGo')}</button>
         </div>
         <div style={{ marginTop: 10 }}>
           <Seg full value={optK} onChange={setOptK} options={[1, 2, 3].map((k) => ({ value: k, label: `${k} ${t('tr.moves')}` }))} />
@@ -349,7 +363,7 @@ export function Transfers() {
                 {i === 0 && a.players[pln.moves[0].in] && <Reasons reasons={a.players[pln.moves[0].in].reasons} max={4} />}
               </div>
               <div style={{ textAlign: 'end', minWidth: 86 }}>
-                <div className={`num ${pln.net >= 0 ? 'good' : 'bad'}`} style={{ fontWeight: 700, fontSize: '1.15rem' }}>{pln.net >= 0 ? '+' : ''}{fmt(pln.net)}</div>
+                <div className={`num ${pln.net >= 0 ? 'good' : 'bad'}`} style={{ fontWeight: 700, fontSize: '1.15rem' }}>{pln.net >= 0 ? '\u200E+' : '\u200E'}{fmt(pln.net)}</div>
                 <div className="tiny muted">{t('tr.gain')} {fmt(pln.gain)}{pln.hitCost ? ` · −${pln.hitCost}` : ''}</div>
                 <button className="btn small" style={{ marginTop: 4 }} onClick={() => applyMoves(pln.moves)}>{t('tr.add')}</button>
               </div>
@@ -357,6 +371,8 @@ export function Transfers() {
           ))}
         </div>
       </div>
+        </>
+      )}
       {toast && <div className="drag-ghost" style={{ left: '50%', top: 'auto', bottom: 110, transform: 'translateX(-50%)', background: 'var(--bad)', color: '#fff' }} role="status">{toast}</div>}
       {ghost && <div className="drag-ghost" style={{ left: ghost.x, top: ghost.y }}>{ghost.label}</div>}
     </div>

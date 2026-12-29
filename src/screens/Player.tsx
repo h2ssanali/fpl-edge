@@ -8,8 +8,6 @@ import { parseLive } from '../engine/data';
 import { hashId } from '../data/hash';
 import type { LiveRow } from '../engine/types';
 
-const POS = ['', 'GKP', 'DEF', 'MID', 'FWD'];
-
 /** Each player's points/minutes per played GW, parsed once from the live files. */
 export function useGwHistory() {
   const { raw } = useStore();
@@ -28,7 +26,7 @@ export function Player() {
   const id = hashId();
   const p = players.get(id);
   if (!a || !raw) return null;
-  if (!p) return <><PageHeader title={t('pp.notFound')} back="#/more" /><Empty>—</Empty></>;
+  if (!p) return <><PageHeader title={t('pp.notFound')} back="prev" /><Empty>—</Empty></>;
 
   const s = a.players[id];
   const gws = [...hist.keys()].sort((x, y) => x - y).slice(-6);
@@ -42,13 +40,13 @@ export function Player() {
 
   return (
     <div>
-      <PageHeader title={p.web} back="#/more" />
+      <PageHeader title={p.web} back="prev" />
       <section className="card glass">
         <div className="row" style={{ gap: 14 }}>
           <div style={{ width: 64 }}><Shirt team={pl.team(id)} gk={p.pos === 1} /></div>
           <div className="grow" style={{ minWidth: 0 }}>
             <div className="display" style={{ fontSize: '1.2rem' }}><bdi dir="ltr">{p.first} {p.second}</bdi></div>
-            <div className="small muted">{raw.core.teams.find((x) => x.id === p.team)?.name} · {POS[p.pos]}</div>
+            <div className="small muted">{raw.core.teams.find((x) => x.id === p.team)?.name} · {t(`pos.${p.pos}`)}</div>
             <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
               <span className="pill"><Money v={p.cost} /></span>
               <span className="pill">{t('fx.owned', { p: p.sel.toFixed(1) })}</span>
@@ -63,7 +61,8 @@ export function Player() {
           </div>
         )}
         <div className="row" style={{ gap: 8, marginTop: 10 }}>
-          <a className="btn small primary" href={`#/compare?a=${id}`}>{t('pp.compare')}</a>
+          {a.me && !mine && <a className="btn small primary" href={`#/more/want?id=${id}`}>{t('want.this')}</a>}
+          <a className={`btn small ${a.me && !mine ? '' : 'primary'}`} href={`#/compare?a=${id}`}>{t('pp.compare')}</a>
         </div>
       </section>
 
@@ -110,12 +109,12 @@ export function Player() {
         <span className="fact">{t('pp.total')} <b>{p.total}</b></span>
         <span className="fact">{t('pp.ppg')} <b>{p.ppg}</b></span>
         <span className="fact">{t('pp.mins')} <b>{p.mins}</b></span>
-        <span className="fact">{t('pp.goals')} <b>{p.g}</b> <span className="muted">(xG {fmt(p.xg)})</span></span>
-        <span className="fact">{t('pp.assists')} <b>{p.a}</b> <span className="muted">(xA {fmt(p.xa)})</span></span>
+        <span className="fact">{t('pp.goals')} <b>{p.g}</b> <span className="muted">{t('lk.fromChances', { v: fmt(p.xg) })}</span></span>
+        <span className="fact">{t('pp.assists')} <b>{p.a}</b> <span className="muted">{t('lk.fromChances', { v: fmt(p.xa) })}</span></span>
         {p.pos <= 2 && <span className="fact">{t('pCS')} <b>{p.cs}</b></span>}
         {p.pos === 1 && <span className="fact">{t('pp.saves')} <b>{p.saves}</b></span>}
         <span className="fact">{t('pp.bonus')} <b>{p.bonus}</b></span>
-        <span className="fact">xG+xA / 90 <b>{fmt(per90(p.xg + p.xa), 2)}</b></span>
+        <span className="fact">{t('lk.perMatch')} <b>{fmt(per90(p.xg + p.xa), 2)}</b></span>
         {p.mins >= 360 && p.pos > 1 && Math.abs(p.g + p.a - p.xg - p.xa) >= 1.5 && (
           <a className={`fact ${p.g + p.a < p.xg + p.xa ? 'good' : 'warn'}`} href="#/more/luck" style={{ textDecoration: 'none' }}>
             {t(p.g + p.a < p.xg + p.xa ? 'lk.factDue' : 'lk.factHot', { d: fmt(Math.abs(p.g + p.a - p.xg - p.xa)) })}
@@ -148,7 +147,7 @@ export function Player() {
         <div className="row between">
           <div>
             <div className="mid-num"><Money v={p.cost} /></div>
-            <div className="small muted">{t('pp.sinceStart')}: <span className={`num ${p.ccs > 0 ? 'good' : p.ccs < 0 ? 'bad' : ''}`}>{p.ccs > 0 ? '+' : ''}{(p.ccs / 10).toFixed(1)}</span></div>
+            <div className="small muted">{t('pp.sinceStart')}: <span className={`num ${p.ccs > 0 ? 'good' : p.ccs < 0 ? 'bad' : ''}`}>{p.ccs > 0 ? '\u200E+' : '\u200E'}{(p.ccs / 10).toFixed(1)}</span></div>
           </div>
           {price && <Spark values={price.trend} width={90} height={30} />}
         </div>

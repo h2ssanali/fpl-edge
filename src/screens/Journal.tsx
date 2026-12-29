@@ -1,30 +1,34 @@
+import { useState } from 'react';
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { Empty, PageHeader, usePlayer } from '../components/ui';
+import { Empty, Explain, PageHeader, usePlayer } from '../components/ui';
+
+const RECENT = 4; // gameweeks shown before "show all"
 
 export function Journal() {
   const { t, fmt } = useI18n();
   const { phase2 } = useStore();
   const pl = usePlayer();
+  const [all, setAll] = useState(false);
   const j = phase2?.journal;
   if (!phase2) return <><PageHeader title={t('jr.title')} back="#/more" /><div className="skeleton" style={{ height: 240 }} /></>;
   if (!j || !j.length) return <><PageHeader title={t('jr.title')} back="#/more" /><Empty>—</Empty></>;
   const goodCount = j.filter((e) => e.verdict.startsWith('good')).length;
   const luckSum = j.reduce((s, e) => s + e.luck, 0);
-  const signed = (x: number) => `${x >= 0 ? '+' : ''}${fmt(x)}`;
+  const signed = (x: number) => `${x >= 0 ? '\u200E+' : '\u200E'}${fmt(x)}`;
   return (
     <div>
-      <PageHeader title={t('jr.title')} back="#/more" />
+      <PageHeader title={t('jr.title')} sub={t('jr.sub')} back="#/more" />
       <div className="card glass">
-        <p style={{ margin: 0, lineHeight: 1.8 }}>{t('jr.explain')}</p>
+        <p style={{ margin: 0, lineHeight: 1.8 }}><b>{t('jr.summary', { good: goodCount, n: j.length })}</b> {t(luckSum >= 0 ? 'jr.luckySeason' : 'jr.unluckySeason', { l: fmt(Math.abs(luckSum), 0) })}</p>
+      </div>
+      <Explain><p>{t('jr.explain')}</p>
         <div className="row wrap small" style={{ gap: 6, marginTop: 8 }}>
           {(['A', 'B', 'C', 'D', 'F'] as const).map((g) => <span key={g} className="row" style={{ gap: 4 }}><span className={`grade ${g}`} style={{ width: 26, height: 26, fontSize: '0.95rem', borderRadius: 8 }}>{g}</span>{t(`jr.g.${g}`)}</span>)}
         </div>
-        <hr className="divider" />
-        <p style={{ margin: 0 }}><b>{t('jr.summary', { good: goodCount, n: j.length })}</b> {t(luckSum >= 0 ? 'jr.luckySeason' : 'jr.unluckySeason', { l: fmt(Math.abs(luckSum), 0) })}</p>
-      </div>
+      </Explain>
       <div className="stack" style={{ marginTop: 12 }}>
-        {[...j].reverse().map((e) => {
+        {[...j].reverse().slice(0, all ? undefined : RECENT).map((e) => {
           const lines: { tone: 'good' | 'bad' | 'neutral'; text: string }[] = [];
           if (e.bestCaptain === e.captain) {
             lines.push({ tone: 'good', text: t('jr.capRight', { cap: pl.name(e.captain), xp: fmt(e.capXp), act: e.capActual }) });
@@ -60,6 +64,7 @@ export function Journal() {
             </article>
           );
         })}
+        {!all && j.length > RECENT && <button className="btn small ghost" onClick={() => setAll(true)}>{t('hs.all', { n: j.length })}</button>}
       </div>
     </div>
   );

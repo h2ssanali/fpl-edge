@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Analyzer, type RawData } from './analyze';
+import { CLOSE_GAP } from './backtest';
 
 const D = path.resolve(__dirname, '../../public/data');
 const has = fs.existsSync(path.join(D, 'meta.json'));
@@ -32,6 +33,19 @@ describe.skipIf(!has)('analyzer on real data', () => {
     expect(pw).toBeCloseTo(1, 2);
     expect(a.chaos.length).toBeGreaterThan(0);
     expect(p2.plans[0].length).toBeGreaterThan(0);
+    // "How right were we?": the prediction per gameweek matches the journal's, and the totals add up.
+    const bt = p2.backtest!;
+    expect(bt.gws.length).toBeGreaterThan(0);
+    for (const g of bt.gws) {
+      const j = p2.journal.find((e) => e.gw === g.gw)!;
+      expect(g.expected).toBeCloseTo(j.expected, 6);
+      expect(g.yours).toBe(j.actual);
+    }
+    expect(bt.trust.actual).toBe(bt.totals.yours);
+    expect(bt.trust.expected).toBeCloseTo(bt.gws.reduce((s, g) => s + g.expected, 0), 6);
+    expect(bt.trust.close).toBe(bt.gws.filter((g) => Math.abs(g.yours - g.expected) <= CLOSE_GAP).length);
+    for (const b of bt.buckets) expect(b.xp).toBeGreaterThanOrEqual(b.from);
+    console.log('trust', bt.trust, bt.gws.map((g) => `${g.gw}:${g.expected.toFixed(0)}/${g.yours}`).join(' '), bt.buckets);
     console.log('captains', a.me!.captains.slice(0, 3).map((c) => [raw.core.players.find((p) => p.id === c.id)!.web, c.capDist.mean.toFixed(1), c.safe.toFixed(1), c.upside.toFixed(1)]));
     console.log('pWin', a.league!.pWin.toFixed(3), 'mode', a.league!.mode, 'corr', a.league!.correlation.toFixed(2));
     console.log('top plan', p2.plans[0][0].moves.map((m) => `${raw.core.players.find((p) => p.id === m.out)!.web}->${raw.core.players.find((p) => p.id === m.in)!.web}`), p2.plans[0][0].gain.toFixed(2));

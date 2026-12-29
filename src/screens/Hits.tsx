@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useI18n } from '../i18n';
 import { useStore } from '../store';
-import { Empty, MiniShirt, Money, PageHeader, PName, Seg, usePlayer } from '../components/ui';
+import { Empty, Explain, MiniShirt, Money, PageHeader, PName, Seg, usePlayer } from '../components/ui';
 import { PlayerSearch } from '../components/PlayerSearch';
 import { hitPlan } from '../engine/hits';
-
-const POS = ['', 'GKP', 'DEF', 'MID', 'FWD'];
 
 /** "Is this -4 worth it?" for one to three moves, over the coming gameweeks. */
 export function Hits() {
@@ -33,7 +31,7 @@ export function Hits() {
   return (
     <div>
       <PageHeader title={t('hc.title')} sub={t('hc.sub')} back="#/more" />
-      <div className="card"><p style={{ margin: 0, lineHeight: 1.8 }}>{t('hc.explain')}</p></div>
+      <Explain><p>{t('hc.explain')}</p></Explain>
       <div className="kv" style={{ marginTop: 12 }}>
         <div><div className="k">{t('tr.bank')}</div><div className="v"><Money v={me.bank} /></div></div>
         <div><div className="k">{t('hc.hits')}</div><div className={`v ${r && r.cost ? 'bad' : ''}`}>{r ? (r.cost ? `−${r.cost}` : '0') : '—'}</div></div>
@@ -57,7 +55,7 @@ export function Hits() {
               <select value={m.out} onChange={(e) => set(i, { out: Number(e.target.value) })} aria-label={t('hc.out')}>
                 <option value={0}>{t('hc.out')}</option>
                 {[...squad].sort((x, y) => x.pos - y.pos).map((s) => (
-                  <option key={s.id} value={s.id} disabled={used.has(s.id) && s.id !== m.out}>{POS[s.pos]} · {pl.name(s.id)} (£{(s.sell / 10).toFixed(1)}m)</option>
+                  <option key={s.id} value={s.id} disabled={used.has(s.id) && s.id !== m.out}>{t(`pos.${s.pos}`)} · {pl.name(s.id)} (£{(s.sell / 10).toFixed(1)}m)</option>
                 ))}
               </select>
               {out && (
@@ -68,7 +66,7 @@ export function Hits() {
                       <button className="btn small ghost" onClick={() => set(i, { in: 0 })}>{t('hc.change')}</button>
                     </div>
                   ) : (
-                    <PlayerSearch placeholder={t('hc.in', { pos: POS[out.pos] })} exclude={[...squad.map((s) => s.id), ...used]}
+                    <PlayerSearch placeholder={t('hc.in', { pos: t(`pos.${out.pos}`) })} exclude={[...squad.map((s) => s.id), ...used]}
                       onPick={(id) => (players.get(id)?.pos === out.pos ? set(i, { in: id }) : undefined)} />
                   )}
                 </div>
@@ -103,7 +101,7 @@ export function Hits() {
                   <i style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${(Math.max(0, g.cum) / maxAbs) * 100}%`, background: g.cum >= r.cost ? 'var(--good)' : 'var(--accent)', borderRadius: 99, opacity: 0.85 }} />
                   {r.cost > 0 && <b style={{ position: 'absolute', left: `${(r.cost / maxAbs) * 100}%`, top: -3, bottom: -3, width: 2, background: 'var(--bad)' }} />}
                 </div>
-                <span className="num small" style={{ width: 48, textAlign: 'end' }}>{g.cum >= 0 ? '+' : ''}{fmt(g.cum)}</span>
+                <span className="num small" style={{ width: 48, textAlign: 'end' }}>{g.cum >= 0 ? '\u200E+' : '\u200E'}{fmt(g.cum)}</span>
               </div>
             ))}
             <p className="tiny muted" style={{ margin: '6px 0 0' }}>{t('hc.barsNote')}</p>

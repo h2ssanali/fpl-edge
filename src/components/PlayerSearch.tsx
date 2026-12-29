@@ -4,8 +4,6 @@ import { useStore } from '../store';
 import { searchKey } from '../data/names';
 import { MiniShirt, Money, openPlayer } from './ui';
 
-const POS = ['', 'GKP', 'DEF', 'MID', 'FWD'];
-
 /** Search any player by name; picking one opens his page (or calls onPick). */
 export function PlayerSearch({ onPick, placeholder, exclude = [] }: { onPick?: (id: number) => void; placeholder?: string; exclude?: number[] }) {
   const { t } = useI18n();
@@ -27,7 +25,7 @@ export function PlayerSearch({ onPick, placeholder, exclude = [] }: { onPick?: (
               <MiniShirt id={p.id} />
               <div className="grow" style={{ minWidth: 0, textAlign: 'start' }}>
                 <div className="name"><bdi dir="ltr">{p.web}</bdi> <span className="faint">· {teams.get(p.team)?.short}</span></div>
-                <div className="sub">{POS[p.pos]} · <Money v={p.cost} /> · {p.sel.toFixed(1)}%</div>
+                <div className="sub">{t(`pos.${p.pos}`)} · <Money v={p.cost} /> · {t('fx.owned', { p: p.sel.toFixed(1) })}</div>
               </div>
             </button>
           ))}

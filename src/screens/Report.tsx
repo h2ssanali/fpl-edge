@@ -6,6 +6,7 @@ import { CountUp } from '../components/viz';
 export function Report() {
   const { t, fmt } = useI18n();
   const { phase2 } = useStore();
+  const said = phase2?.backtest?.gws.find((g) => g.gw === phase2.report?.gw);
   const pl = usePlayer();
   const r = phase2?.report;
   if (!phase2) return <><PageHeader title={t('rp.title')} back="#/more" /><div className="skeleton" style={{ height: 200 }} /></>;
@@ -22,7 +23,7 @@ export function Report() {
   if (r.worstStarter && r.worstStarter.pts <= 1) wrong.push(t('rp.worst', { name: pl.name(r.worstStarter.id), pts: r.worstStarter.pts }));
   r.missedHauls.forEach((m) => wrong.push(t('rp.missed', { name: pl.name(m.id), pts: m.pts, eo: fmt(m.eo, 0) })));
   if (r.hitCost) wrong.push(t('rp.hit', { pts: r.hitCost }));
-  const diff = (x: number | null) => (x == null ? '—' : `${r.points - x >= 0 ? '+' : ''}${fmt(r.points - x, 0)}`);
+  const diff = (x: number | null) => (x == null ? '—' : `${r.points - x >= 0 ? '\u200E+' : '\u200E'}${fmt(r.points - x, 0)}`);
   return (
     <div>
       <PageHeader title={`${t('rp.title')} · ${t('gw')} ${r.gw}`} back="#/more" />
@@ -36,6 +37,11 @@ export function Report() {
             <div className="muted">{t('rp.optimal', { pts: r.optimalPoints })}</div>
           </div>
         </div>
+        {said && (
+          <a href="#/more/hindsight" className="plain row between small" style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+            <span>{t('home.weSaid', { exp: fmt(said.expected, 0), act: said.yours })}</span><span className="card-link">{t('more.hindsight')}</span>
+          </a>
+        )}
       </div>
       <h2 className="section-title good">{t('rp.right')}</h2>
       <div className="card"><ul style={{ margin: 0, paddingInlineStart: 18 }}>{right.map((x, i) => <li key={i} style={{ marginBottom: 6 }}>{x}</li>)}</ul></div>

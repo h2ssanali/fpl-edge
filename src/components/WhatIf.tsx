@@ -13,7 +13,7 @@ const ordinal = (r: number | null) => (r == null ? '—' : String(Math.round(r))
  * hauls — in your mini-league (exact, from the joint simulations) and in the world
  * (an estimate from global ownership).
  */
-export function WhatIf() {
+export function WhatIf({ picked = null, onPick }: { picked?: number | null; onPick?: (id: number) => void }) {
   const { t, pct } = useI18n();
   const { analysis: a, request } = useStore();
   const pl = usePlayer();
@@ -27,8 +27,9 @@ export function WhatIf() {
     Object.keys(world).forEach((id) => ids.add(Number(id)));
     return [...ids].filter((id) => world[id] || lg?.swings[id]).sort((x, y) => (world[y]?.eo ?? 0) - (world[x]?.eo ?? 0)).slice(0, 14);
   }, [me, lg, world]);
-  const [sel, setSel] = useState<number | null>(null);
-  const id = sel ?? candidates[0] ?? null;
+  const [own, setOwn] = useState<number | null>(null);
+  const setSel = onPick ?? setOwn;
+  const id = picked ?? own ?? candidates[0] ?? null;
   const [extra, setExtra] = useState<Record<number, LeagueSwing>>({});
   const lgSwing: LeagueSwing | null = id != null ? (lg?.swings[id] ?? extra[id] ?? null) : null;
   useEffect(() => {
@@ -61,11 +62,11 @@ export function WhatIf() {
           <div className="card-label">{t('wi.inLeague', { name: lg.name })}</div>
           <div className="grid-2" style={{ marginTop: 6 }}>
             <div className="card" style={{ padding: 10 }}>
-              <div className="tiny muted">{t('wi.ifBlank')} · {pct(lgSwing.pBlank)}</div>
+              <div className="tiny muted">{t('wi.ifBlank')} · {t('wi.chance', { p: pct(lgSwing.pBlank) })}</div>
               <div className="mid-num">{t('wi.rankN', { n: ordinal(lgSwing.blankRank) })}</div>
             </div>
             <div className="card" style={{ padding: 10 }}>
-              <div className="tiny muted">{t('wi.ifHaul')} · {pct(lgSwing.pHaul)}</div>
+              <div className="tiny muted">{t('wi.ifHaul')} · {t('wi.chance', { p: pct(lgSwing.pHaul) })}</div>
               <div className="mid-num">{t('wi.rankN', { n: ordinal(lgSwing.haulRank) })}</div>
             </div>
           </div>
@@ -84,7 +85,7 @@ export function WhatIf() {
               <div className={`num ${w.haulRank <= w.baseRank ? 'good' : 'bad'}`} style={{ fontWeight: 700, fontSize: '1.25rem' }}>{fmtRank(w.haulRank)}</div>
             </div>
           </div>
-          <p className="tiny muted" style={{ margin: '6px 0 0' }}>{t('wi.worldNote', { eo: Math.round(w.eo * 100), base: fmtRank(w.baseRank) })}</p>
+          <p className="tiny muted" style={{ margin: '6px 0 0' }}>{t('wi.worldNote', { base: fmtRank(w.baseRank) })}</p>
         </div>
       )}
     </section>

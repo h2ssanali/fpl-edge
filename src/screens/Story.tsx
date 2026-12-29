@@ -126,8 +126,8 @@ function draw(c: CanvasRenderingContext2D, kind: Kind, ctx: Ctx) {
     latin(c, String(r.points), W / 2, 820, '800 420px "Barlow Condensed"', '#fff');
     text(c, `${t('points')} · ${t('gw')} ${r.gw}`, W / 2, 900, '600 52px "Reem Kufi"', ACCENT, 'center', ctx.lang);
     glass(c, 110, 980, W - 220, 300);
-    stat(c, ctx, t('rp.vsAvg'), `${r.points - r.avg >= 0 ? '+' : ''}${r.points - r.avg}`, W / 2 - 230, 1120);
-    stat(c, ctx, t('rp.vsTop'), r.top10k == null ? '—' : `${r.points - r.top10k >= 0 ? '+' : ''}${Math.round(r.points - r.top10k)}`, W / 2 + 230, 1120);
+    stat(c, ctx, t('rp.vsAvg'), `${r.points - r.avg >= 0 ? '\u200E+' : '\u200E'}${r.points - r.avg}`, W / 2 - 230, 1120);
+    stat(c, ctx, t('rp.vsTop'), r.top10k == null ? '—' : `${r.points - r.top10k >= 0 ? '\u200E+' : '\u200E'}${Math.round(r.points - r.top10k)}`, W / 2 + 230, 1120);
     shirt(c, short(r.captain.id), 260, 1460, 190, players.get(r.captain.id)?.pos === 1);
     text(c, t('st.captain'), 520, 1420, '500 38px "IBM Plex Sans Arabic"', 'rgba(255,255,255,0.65)', 'left', 'en');
     latin(c, `${players.get(r.captain.id)?.web ?? ''}  ${r.captain.pts}`, 520, 1500, '700 84px "Barlow Condensed"', '#fff', 'left');

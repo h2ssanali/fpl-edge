@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { initialLang } from './i18n';
+import { arCount, initialLang } from './i18n';
 
 function visitor({ search = '', saved = {} as Record<string, string>, languages = ['en-GB'], timeZone = 'Europe/London' }) {
   const store = new Map(Object.entries(saved));
@@ -53,5 +53,18 @@ describe('initialLang', () => {
     const store = visitor({ search: '?lang=en', saved: { 'fpl-edge-lang': 'ar' } });
     expect(initialLang()).toBe('en');
     expect(store.get('fpl-edge-lang')).toBe('en');
+  });
+});
+
+describe('arCount', () => {
+  it('uses the plural for 3 to 10 and the singular from 11 up', () => {
+    expect(arCount('بـ8 جولات من 17')).toBe('بـ8 جولات من 17');
+    expect(arCount('17 جولات')).toBe('17 جولة');
+    expect(arCount('جبت 5 نقطة')).toBe('جبت 5 نقاط');
+    expect(arCount('عندك 5 تبديل مجاني')).toBe('عندك 5 تبديلات مجانية');
+    expect(arCount('عندك 1 تبديل مجاني')).toBe('عندك 1 تبديل مجاني');
+  });
+  it('leaves decimals alone', () => {
+    expect(arCount('حوالي 3.4 نقطة')).toBe('حوالي 3.4 نقطة');
   });
 });
